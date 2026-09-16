@@ -6,105 +6,124 @@ user_invocable: true
 
 # Open PR Workflow
 
-Run these steps in order. Stop and report if any step fails.
+Run these steps in order. Stop and report if any step fails. Argument: `--sim` adds a simulator run (step 6c).
 
 ## 1. Pre-Flight
 
-- Run `git branch --show-current`. If the current branch is `{{DEFAULT_BRANCH}}` or `main`, stop — never open a PR from an integration branch. Report and ask the user to branch first.
-- Run `git status` to check for uncommitted changes. If there are any, ask the user whether to commit or stash them.
-- Run `git log {{DEFAULT_BRANCH}}..HEAD --oneline` to see all commits that will be in this PR.
-- If there are no commits ahead of `{{DEFAULT_BRANCH}}`, stop — nothing to PR.
-- **Backend check** [kit: delete unless there is a companion backend repo]: If the PR includes live service/API changes, verify the corresponding backend migration exists in `{{BACKEND_REPO}}`.
+- Run `git branch --show-current`. If the current branch is `{{DEFAULT_BRANCH}}` or `main`, stop: never open a PR from an integration branch. Report and ask the user to branch first.
+- Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages (the `/push` grouping rules); memory files go in their own `chore: memory` commit. Do not ask.
+- Run `git log {{DEFAULT_BRANCH}}..HEAD --oneline` to see all commits that will be in this PR. If there are none, stop: nothing to PR.
+- **Backend check** [kit: delete unless there is a companion backend repo at {{BACKEND_REPO}}]: if `Pulse/Core/Networking/Live/` changed, verify the matching migration exists in `../pulse-backend/supabase/migrations/` and that `supabase migration list` run from that repo shows it applied.
 
 ## 2. Lint (changed files only)
 
-List the source files changed in this PR:
+[kit: SwiftLint command below; swap for this stack's linter ({{LINT_CMD}}), keep "changed files, zero warnings"]
 
 ```bash
-git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d
+git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xargs swiftlint lint --quiet --force-exclude
 ```
 
-Run the lint command from CLAUDE.md against those files. Verify **zero warnings and zero errors in the changed files** and fix any before proceeding. If no source files changed, skip this step. (Project-wide lint debt is kept at zero by the PostToolUse format/lint hook — do not expand the PR with unrelated lint fixes.)
+`--force-exclude` honours the `excluded:` list in `.swiftlint.yml` for explicitly passed paths (`SampleData.swift`). Verify zero warnings and zero errors in the changed files and fix any before proceeding. If no Swift files changed, skip. Do not expand the PR with unrelated lint fixes.
 
 ## 3. Build
 
-Run the build command from CLAUDE.md. If the build fails, stop and report the errors.
+[kit: replace with {{BUILD_CMD}}]
+
+```
+xcodebuild -project Pulse.xcodeproj -scheme Pulse -destination 'platform=iOS Simulator,name=iPhone 17' build 2>&1 | tail -20
+```
+
+If the build fails, stop and report the errors.
 
 ## 4. Test
 
-Run the test command from CLAUDE.md and verify all tests pass. If any fail, stop and report.
+[kit: replace with {{TEST_CMD}}]
 
-## 4.5. Localization Gate
+Run `swift test` and verify all tests pass. If any fail, stop and report.
 
-[kit: localized apps only — requires `/translate` and `scripts/translate.py`; delete this step otherwise]
+## 5. Localization
+
+[kit: iOS String Catalog only (scripts/translate.py); delete for other stacks]
 
 Run `python3 scripts/translate.py stats`. If any strings are missing translations:
 
 1. Invoke `/translate` to generate them
 2. Commit as `chore: add missing translations`
-3. Include the 5 sample translations from `/translate` in the PR body under a "Translations to review" heading
+3. Include the 5 sample translations from `/translate` in the PR body under "Translations to review"
 
 If coverage is already 100%, continue.
 
-## 5. Audit (per Audit Matrix)
+## 6. Audits
 
-Each audit is a fresh subagent context (~10k-token system prompt + file reads). To control cost, gate and cap before launching.
+Each audit is a fresh subagent context (~10k-token system prompt + file reads). Gate and cap before launching.
 
-### 5a. Triage diff size
+### 6a. Triage diff size
 
-Run:
 ```bash
 git diff {{DEFAULT_BRANCH}}...HEAD --shortstat
 git diff {{DEFAULT_BRANCH}}...HEAD --name-only | wc -l
 ```
 
-If **changed lines < 100 AND files < 5** → skip audits entirely. Note in the PR body: "Audits skipped (small diff: X files, Y lines)." Continue to step 6.
+If **changed lines < 100 AND files < 5**, skip audits. Note in the PR body: "Audits skipped (small diff: X files, Y lines)." Continue to step 7.
 
-Otherwise proceed to 5b.
+### 6b. Pick at most 3 auditors
 
-### 5b. Pick at most 3 auditors
+[kit: iOS/Axiom auditor table; for other stacks replace with equivalent review agents or a single /code-review run]
 
-[kit: the matrix below is the iOS (Axiom) version — for other stacks, replace the auditor list with the stack's equivalents, or replace steps 5b–5c with a single `/code-review` run]
+Walk the table top to bottom against the changed file types and take the first 3 matches:
 
-Walk this priority list against the changed file types and take the first 3 matches:
-
-1. `axiom:concurrency-auditor` — async logic, ViewModels, actors
-2. `axiom:security-privacy-scanner` — services, networking, managers, data persistence
-3. `axiom:swiftui-performance-analyzer` — View files
-4. `axiom:memory-auditor` — ViewModels, async logic, observers
-5. `axiom:swiftui-architecture-auditor` — View files
-6. `axiom:swift-performance-analyzer` — managers, data persistence
-
-| Changed files match | Eligible auditors (in priority order) |
+| Auditor | Runs when the diff touches |
 |---|---|
-| `**/*View.swift` | swiftui-performance-analyzer, swiftui-architecture-auditor |
-| `**/*ViewModel.swift` or async logic | concurrency-auditor, memory-auditor |
-| `**/*Service.swift` or networking | security-privacy-scanner |
-| `**/*Manager.swift` or data persistence | security-privacy-scanner, swift-performance-analyzer |
-| Multiple files across modules | union of the above, capped at 3 |
+| `axiom:concurrency-auditor` | `*ViewModel.swift`, actors, async logic |
+| `axiom:security-privacy-scanner` | `*Service.swift`, networking, `*Manager.swift`, data persistence |
+| `axiom:swiftui-performance-analyzer` | `*View.swift` |
+| `axiom:memory-auditor` | `*ViewModel.swift`, observers, async logic |
+| `axiom:swiftui-architecture-auditor` | `*View.swift` |
+| `axiom:swift-performance-analyzer` | `*Manager.swift`, data persistence |
 
-### 5c. Launch as background subagents
+### 6c. Launch as background subagents
 
-Launch the selected auditors with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks, and every finding is verified in step 6 before action — Haiku is 10x cheaper than the main-session model with no quality impact behind that gate. If a specific auditor's findings prove consistently noisy across PRs, bump that one auditor to `sonnet`.
+Launch the selected auditors with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is 10x cheaper with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`.
 
-They report back automatically when done — do NOT poll, sleep, or check on them. While they run, draft the PR title and body (step 7's content) so the wait is productive.
+[kit: Axiom-only; delete for non-iOS] **`--sim`**: if the arguments contain `--sim`, also launch `axiom:simulator-tester` in the background against the changed screens, and tell the user up front that it can take up to an hour. Without `--sim`, the PR body's Verification section says "Simulator: not run" and names the UI that is therefore unverified.
 
-## 6. Fix Audit Findings
+They report back automatically when done; do NOT poll, sleep, or check on them. While they run, draft the PR title and body (step 9) so the wait is productive.
 
-Wait for all background auditors to report back (finish drafting the PR body in the meantime). Fix **all valid findings** — including pre-existing issues in the changed files, not just issues introduced by this PR. We keep the codebase clean as we go. Commit fixes as `chore: fix audit findings`.
+## 7. Fix Audit Findings
 
-After fixing, re-run lint + build + test to verify nothing broke. If a finding is a false positive (check `.claude/rules/` for known false positives), skip it.
+Wait for all background auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2) so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped.
 
-**Skipped findings**: For any valid finding that is intentionally skipped (out of scope, pre-existing in untouched files, or deferred), invoke `/add-todo` to track it. This ensures nothing is silently dropped.
+Commit fixes as `chore: fix audit findings`, then re-run lint, build and test.
 
-## 7. Push & Create PR
+## 8. Docs in the PR
+
+[kit: adapt the doc paths and triggers below to this project]
+
+Update the docs that describe what this PR changed, in this branch, never counts:
+
+| Change | Update |
+|---|---|
+| User-visible feature added | `docs/PRODUCT_OVERVIEW.md` feature list and `README.md` Features section |
+| `Pulse/App/**` changed, or a manager/service added | `agent_docs/modules/ios-architecture.md` (key files, structure) |
+| Build/test commands or tech stack changed | `README.md` |
+| A lesson worth keeping | the matching `.claude/rules/*.md` |
+
+Commit as `docs: ...`. Test and PR counts are written only in the `latestPR` line of `memory/MEMORY.md` (by `/post-merge`).
+
+## 9. Push & Create PR
 
 - Push: `git push -u origin HEAD`
-- Create PR to `{{DEFAULT_BRANCH}}` with a conventional-commit-style title and a body containing:
-  - Summary (1-3 bullet points)
-  - Audit Results (clean or list issues)
-  - Test Plan (checklist)
+- `gh pr create --base {{DEFAULT_BRANCH}}` with a conventional-commit-style title and this body:
+  - **Summary**: 1-3 bullets
+  - **Verification**: build, `swift test`, lint, localization coverage, simulator (ran with findings, or "not run") and what stays unverified
+  - **Audit Results**: auditors run and outcome, or "skipped (small diff)"
+  - **Translations to review**: only when step 5 added any
+  - **Test Plan**: manual checks for the reviewer only; automated checks belong in Verification
 
-## 8. Report
+## 10. Changelog
+
+Add one line under `## [Unreleased]` in `CHANGELOG.md`, in the right Keep-a-Changelog category (Added, Changed, Fixed, Removed), at most 140 characters, ending with `(PR #N)`. Commit `docs: changelog for #N` and push.
+
+## 11. Report
 
 Print the PR URL and a one-line summary.

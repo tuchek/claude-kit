@@ -21,9 +21,10 @@
       "Bash(shutdown *)",
       "Bash(reboot *)",
       "Bash(mkfs*)"
-    ]
+    ],
+    "defaultMode": "auto"
   },
-  "model": "claude-fable-5[1m]",
+  "model": "claude-fable-5-1[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -59,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'POST-COMPACTION REMINDER: Re-read memory/MEMORY.md, check agent_docs/plans/ for active plan, run git status, do NOT auto-resume — ask user what to work on.'"
+            "command": "echo 'POST-COMPACTION REMINDER: Re-read memory/MEMORY.md, run git status, do NOT auto-resume, ask user what to work on.'"
           }
         ]
       }
@@ -93,5 +94,11 @@
       }
     }
   },
-  "skipWorkflowUsageWarning": true
+  "modelSettings": {
+    "claude-fable-5-1": {
+      "effortLevel": "high"
+    }
+  },
+  "skipWorkflowUsageWarning": true,
+  "remoteControlAtStartup": false
 }

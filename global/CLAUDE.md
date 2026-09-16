@@ -14,8 +14,8 @@
 - Default to prose for explanations and status updates. Use bullets only for genuinely enumerable items (steps, file lists, option sets).
 
 ## Defaults
-- Default model is `opusplan[1m]`: Opus 4.8 in plan mode (planning, architecture), Sonnet 5 for execution. The switch happens automatically when plan mode exits — no manual `/model` step.
-- For judgment-heavy work outside plan mode (deep debugging, architecture review), switch to `/model opus` manually and return with `/model opusplan` after.
+- Default model is `Fable 5`. The user sets models manually with `/model` — never ask about or suggest model switches for planning.
+- Implementation runs on Sonnet 5. After plan approval, check the active model: if already on Sonnet 5, start implementing immediately without asking; if on a different model, say so and wait for the user to switch.
 - Read-only subagents (Explore, research, auditors) → `model: "haiku"` by default; bump a specific agent to `sonnet` only if its results prove too noisy. Their findings are always verified by the main session before acting.
 - No Claude attribution in commits, PRs, or git history
 - No Co-Authored-By lines
@@ -26,35 +26,36 @@
 
 ## Session Start
 
-1. Status scan (branch, uncommitted changes, open PRs, active plan) is auto-injected by the SessionStart hook — do NOT re-run those commands; only run git/gh manually if the hook output is missing
+1. Status scan (branch, uncommitted changes, open PRs) is auto-injected by the SessionStart hook — do NOT re-run those commands; only run git/gh manually if the hook output is missing
 2. Check `memory/MEMORY.md` and project `CLAUDE.md` for context
 3. Report findings to user and ask what to work on — don't auto-resume
 
 ## Workflow
 
+Applies to code projects. A project CLAUDE.md that defines its own commit/push flow (e.g. a knowledge-base repo committing to main) overrides this section.
+
 ### Start
 1. **Status scan** (see Session Start above)
-2. **Check for active plan**: look for `agent_docs/plans/{branch-name}.md`
-3. **Invoke Axiom skills** before planning or implementing any iOS/Swift work:
-   - Invoke the SINGLE most relevant Axiom router skill BEFORE writing the plan or code
-   - Invoke a second router only if the first explicitly cross-links to it — loading multiple routers up-front wastes tokens
+2. **Invoke the pre-plan skill(s)** the project CLAUDE.md lists (Axiom routers for iOS, web skills for Next.js) before planning or implementing:
+   - Invoke the SINGLE most relevant skill BEFORE writing the plan or code
+   - Invoke a second only if the first explicitly cross-links to it — loading several up-front wastes tokens
 
 ### Build
-4. **Read existing code** before modifying — understand patterns before suggesting changes
-5. **Branch off `development`** with prefix matching work type:
+3. **Read existing code** before modifying — understand patterns before suggesting changes
+4. **Branch off the integration branch** (`development` in the Pulse app repos, `main` in pulse-backend and pulse-android) with prefix matching work type:
    - `feature/` — new functionality
    - `fix/` — bug fixes
    - `release/` — release prep
    - `chore/` — maintenance, config, tooling
    - `refactor/` — code restructuring
-6. **Plan if non-trivial** (touching 3+ files, changing architecture, or introducing a new pattern): use plan mode (plan mode owns the plan file location), get user approval before coding. Otherwise straight to PR.
-7. **Implement in small logical commits** (one commit per logical unit — not one giant commit)
+5. **Plan if non-trivial** (touching 3+ files, changing architecture, or introducing a new pattern): use plan mode (plan mode owns the plan file location), get user approval before coding. Otherwise straight to PR.
+6. **Implement in small logical commits** (one commit per logical unit — not one giant commit)
 
 ### Ship
-8. **Invoke `/open-pr`** — handles lint, build, test, audits, push, and PR creation
+7. **Invoke `/open-pr`** — handles lint, build, test, audits, docs, push, PR creation, and the changelog line
 
 ### After Merge
-9. **Invoke `/post-merge`** — handles branch sync, plan cleanup, doc updates, and next-step prompt
+8. **Invoke `/post-merge`** — syncs branches, prunes the TODO, updates memory, asks what's next
 
 ## Check-in Rules
 
@@ -87,7 +88,7 @@
 
 ## Audit Matrix
 
-Auditor selection (which Axiom auditor agents run for which file types) is defined in `/open-pr` step 5b — that skill is the single source of truth. Pre-release / milestone → full suite via the `axiom:health-check` agent (see `/release`).
+Auditor selection (which Axiom auditor agents run for which file types) is defined in `/open-pr` step 6b — that skill is the single source of truth. Pre-release / milestone → full suite via the `axiom:health-check` agent (see `/release`).
 
 **Always verify audit findings before implementing** — automated audits produce false positives.
 

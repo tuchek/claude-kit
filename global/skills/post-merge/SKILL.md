@@ -1,0 +1,39 @@
+---
+name: post-merge
+description: Post-merge cleanup: sync the integration branch, prune the TODO, update memory, ask what's next
+user_invocable: true
+---
+
+# Post-Merge Workflow
+
+Run after a PR has merged. CHANGELOG and doc updates were made inside the PR by `/open-pr`; this skill does not touch them.
+
+## Project Contract
+
+This skill is user-level and runs in any project. Read from the project `CLAUDE.md`:
+
+- **Integration branch**: "PRs target `<branch>`"; if absent, `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`).
+- **TODO**: the path and platform section named in the TODO line.
+
+## 1. Sync
+
+```bash
+git fetch --prune
+git checkout <integration branch>
+git pull
+```
+
+## 2. Prune the TODO
+
+- In this project's platform section of the TODO file, delete the lines the merged PR completed (use the PR body and commits to decide). Never leave `[x]` checkboxes; completed work lives in git history and `CHANGELOG.md`.
+- Delete subsections left with no open items; no empty headers, no "all completed" notes.
+- Add follow-ups discovered during the work, under a `####` subsection with a priority, matching the existing style.
+- If the TODO file lives outside the repo, there is nothing to commit.
+
+## 3. Memory
+
+If the repo has `memory/MEMORY.md`: update the `latestPR` entry (one line to a short paragraph: what merged, PR number, anything a fresh session needs to know) and fix any memory file the PR invalidated. Commit `chore: memory after <branch> merge` and push. This is the only commit post-merge makes; skip it when nothing changed.
+
+## 4. Report and Ask
+
+Print what merged, what was pruned or recorded, and the state of the integration branch. Then ask: **"What would you like to work on next?"**

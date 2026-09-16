@@ -6,6 +6,7 @@ This file is written for Claude, not humans. You (Claude) are installing this ki
 
 - `template/` — copied INTO a target project (project-level Claude config)
 - `global/` — NOT copied per project; it is a snapshot of `~/.claude` for setting up a new machine (see "New machine restore" at the bottom)
+- `global/skills/` — the seven user-level workflow skills (`implement`, `merge-it`, `post-merge`, `push`, `next`, `fix-audits`, `add-todo`). Installed once per machine into `~/.claude/skills/`, never copied per project; each reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md
 
 ## 0. Preconditions
 
@@ -35,9 +36,9 @@ From the kit checkout into the project root:
 | `template/CLAUDE.md` | `./CLAUDE.md` | If one already exists, MERGE the kit skeleton into it instead of overwriting |
 | `template/.claude/settings.json` | `./.claude/settings.json` | Hook command is Swift-specific — see step 4 |
 | `template/.claude/rules/` | `./.claude/rules/` | Swift/SwiftUI lesson files — only for Swift projects; otherwise create an empty `rules/` dir |
-| `template/.claude/skills/` | `./.claude/skills/` | Copy dirs; recreate symlinks for the packs you keep (see step 5) |
+| `template/.claude/skills/` | `./.claude/skills/` | Per-project skills only (`open-pr`, `release`, `show-todo`, `translate`); recreate symlinks for the packs you keep (see step 5) |
 | `template/.agents/skills/` | `./.agents/skills/` | Only the packs this project needs (see step 5) |
-| `template/agent_docs/` | `./agent_docs/` | Skeleton: feature-spec-template, empty plans/ and modules/ |
+| `template/agent_docs/` | `./agent_docs/` | Skeleton: empty modules/ |
 | `template/scripts/translate.py` | `./scripts/translate.py` | iOS localized apps only |
 | `template/.mcp.json` | `./.mcp.json` | Delete server entries that don't apply |
 
@@ -58,6 +59,7 @@ grep -rln "{{" .claude/ .mcp.json CLAUDE.md agent_docs/ scripts/ 2>/dev/null
 | `{{PROJECT_NAME}}` | Product/app name | user / repo name |
 | `{{DEFAULT_BRANCH}}` | Integration branch PRs target (e.g. `development`) | step 1 |
 | `{{TODO_PATH}}` | Shared TODO path (e.g. `../TODO.md` or `TODO.md`) | step 1 |
+| `{{TODO_SECTION}}` | This project's `##` section in the TODO (e.g. `iOS`) | step 1 |
 | `{{BACKEND_REPO}}` | Companion backend repo path | step 1 (or delete the sections using it) |
 | `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md only | step 1 detection |
 | `{{SUPABASE_PROJECT_REF}}` | Supabase project ref in `.mcp.json` | user (or delete the server entry) |
@@ -75,9 +77,8 @@ grep -rn "\[kit:" CLAUDE.md .claude/ agent_docs/ 2>/dev/null
 For each marker: keep, delete, or rewrite the marked content per its instruction, then REMOVE the marker itself. Key ones:
 
 - **`.claude/settings.json` hook**: shipped command formats/lints `.swift` files (swiftformat + swiftlint). For other stacks, swap in the equivalent (e.g. prettier + eslint for web, ruff for Python). Keep the shape: format silently, lint `--strict` with `exit 2` so Claude sees failures.
-- **`open-pr` step 5b audit matrix**: iOS/Axiom auditor table. For non-iOS stacks, replace with equivalent review agents or a single `/code-review` run.
-- **`implement` step 2 guidance table**: Axiom routers are iOS-only. Replace or delete for other stacks.
-- **`implement` / `post-merge` file-reference tables**: fill in this project's actual key files (DI container, router, architecture doc paths).
+- **`open-pr` step 6b audit matrix**: iOS/Axiom auditor table. For non-iOS stacks, replace with equivalent review agents or a single `/code-review` run.
+- **CLAUDE.md "Skills to invoke before planning"**: list this stack's pre-plan skills (Axiom routers for iOS, web skills for Next.js); the global `/implement` reads this section.
 - **`translate` skill**: iOS String Catalog only. If kept, rewrite the language list, tone rules, and product context; also update the language list inside `scripts/translate.py`.
 - **`release` skill**: iOS versioning (pbxproj) and TestFlight checklist. Adapt for other stacks.
 
@@ -85,15 +86,15 @@ After resolving, `grep -rn "\[kit:"` must return nothing.
 
 ## 5. Choose skill packs
 
-Workflow skills (always copy — they are the core loop):
-`implement`, `open-pr`, `post-merge`, `merge-it`, `push`, `next`, `fix-audits`, `add-todo`, `show-todo`, `release`
+Workflow skills are user-level (`global/skills/` → `~/.claude/skills/`, see "New machine restore"); nothing to copy per project.
+
+Per-project skills (always copy): `open-pr`, `release`, `show-todo`
 
 Conditional:
 
 | Skill / pack | Copy when |
 |---|---|
 | `translate` + `scripts/translate.py` | iOS app with String Catalog localization |
-| `blueprint` | Multi-platform product replicating features across repos |
 | `.agents/skills/supabase-*` (24 pentest/audit skills) | Project uses Supabase |
 | `.agents/skills/vercel-*` (3) + `web-design-guidelines` | Web frontend work |
 | `.claude/rules/*.md` (Swift lesson files) | Swift projects only |
@@ -116,9 +117,7 @@ ln -s ../../.agents/skills/supabase-pentest .claude/skills/supabase-pentest
 
 ## Keeping the kit fresh
 
-When a skill, rule, or hook improves in a live project, copy it back here, re-genericize (restore tokens/markers), and push. This repo is the source of truth for NEW projects; live projects do not auto-update from it.
-
-If copy-drift across projects starts to hurt (the same skill fixed twice in two repos), the upgrade path is converting the workflow skills into a personal Claude Code plugin so updates propagate via `/plugin` — the template repo stays for CLAUDE.md, rules, and agent_docs either way.
+Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `global/skills/` (see "Updating the snapshot"); every project on the machine picks the change up immediately. When a per-project skill, rule, or hook improves in a live project, copy it back here, re-genericize (restore tokens/markers), and push. This repo is the source of truth for NEW projects; live projects do not auto-update from it.
 
 ## New machine restore
 
@@ -132,13 +131,15 @@ If copy-drift across projects starts to hurt (the same skill fixed twice in two 
    - `claude plugin marketplace add alirezarezvani/claude-skills` (claude-code-skills)
    - Then in Claude Code: `/plugin install axiom@axiom-marketplace`, `/plugin install ponytail@ponytail`
 4. **Touch Bar hooks are optional**: `notify.sh` and `launch-touchbar.sh` depend on the `ClaudeTouchBar` app (`~/Desktop/Repos/ClaudeTouchBar`). On machines without it, remove those two hook entries from `settings.json` (keep `session-start-scan.sh`).
-5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit — it stays machine-local.
+5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. Pulse-iOS keeps its memory in the repo (`memory/`) and links the harness dir to it with `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning.
 
 ## Updating the snapshot
 
 When `~/.claude` config changes meaningfully (new hook, new global rule), refresh `global/` from the live files and push:
 
 ```bash
-cp ~/.claude/CLAUDE.md ~/.claude/settings.json ~/.claude/statusline-command.sh global/
+cp ~/.claude/CLAUDE.md ~/.claude/statusline-command.sh global/
+jq 'del(.autoMode)' ~/.claude/settings.json > global/settings.json   # autoMode holds machine-local environment notes
 cp ~/.claude/hooks/*.sh global/hooks/
+cp -R ~/.claude/skills/. global/skills/
 ```

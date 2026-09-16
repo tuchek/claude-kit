@@ -6,7 +6,11 @@ user_invocable: true
 
 # Fix Audit Findings
 
-Verify and fix findings from auditor agents (auditors, health-check, code review). Mirrors `/open-pr` step 6 but runs standalone.
+Verify and fix findings from auditor agents (Axiom auditors, health-check, code review). Mirrors the fix step of `/open-pr` but runs standalone.
+
+## Project Contract
+
+This skill is user-level and runs in any project. Known false positives live in the project's `.claude/rules/*.md`; the lint, build and test commands come from the project `CLAUDE.md`.
 
 ## 1. Collect
 
@@ -15,10 +19,10 @@ Verify and fix findings from auditor agents (auditors, health-check, code review
 
 ## 2. Verify Each Finding
 
-**Never fix blind — automated audits produce false positives.**
+**Never fix blind; automated audits produce false positives.**
 
 For each finding:
-- Check `.claude/rules/*.md` known false positives first
+- Check the project's `.claude/rules/*.md` for documented false positives first
 - Read the flagged code and confirm the issue is real in context
 - Classify: **valid-fix-now** / **false positive** (skip, one-line justification) / **valid-but-deferred** (out of scope or untouched files)
 
@@ -30,9 +34,7 @@ For each finding:
 
 ## 4. Verify Nothing Broke
 
-- Lint changed files with the lint command from CLAUDE.md (zero warnings)
-- Run the build command from CLAUDE.md
-- Run the test command from CLAUDE.md — all pass
+Run the project's lint (changed files), build and test commands from `CLAUDE.md`. If the project lists none, say so in the report instead of skipping silently.
 
 ## 5. Report
 

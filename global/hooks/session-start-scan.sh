@@ -1,5 +1,5 @@
 #!/bin/bash
-# SessionStart hook — injects the session-start scan (branch, status, PRs, active plan)
+# SessionStart hook — injects the session-start scan (branch, status, PRs)
 # so Claude doesn't spend tool calls on recon. Plain stdout becomes session context.
 
 input=$(cat)
@@ -25,24 +25,10 @@ if command -v gh >/dev/null 2>&1; then
 fi
 [ -z "$prs" ] && prs="none"
 
-# Active plan: agent_docs/plans/<branch sans prefix>.md or <branch with / -> ->.md
-plan="none"
-if [ -d "agent_docs/plans" ]; then
-  short="${branch#*/}"
-  flat=$(echo "$branch" | tr '/' '-')
-  for candidate in "agent_docs/plans/$short.md" "agent_docs/plans/$flat.md" "agent_docs/plans/$branch.md"; do
-    if [ -f "$candidate" ]; then
-      plan="$candidate"
-      break
-    fi
-  done
-fi
-
 echo "SESSION-START SCAN (auto-injected by hook — do NOT re-run these commands; report this to the user and ask what to work on):"
 echo "Branch: $branch $tracking"
 echo "Working tree:"
 echo "$status"
 echo "Open PRs: "
 echo "$prs"
-echo "Active plan file: $plan"
 exit 0

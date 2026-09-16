@@ -32,8 +32,15 @@ Migrations, edge functions, and data scripts live in `{{BACKEND_REPO}}` (sibling
 Follow the global workflow in `~/.claude/CLAUDE.md`. Project-specific additions:
 - **Check sibling repos for existing implementations before planning features** [kit: multi-repo workspaces only]
 - **PRs target `{{DEFAULT_BRANCH}}`** — always use `gh pr create --base {{DEFAULT_BRANCH}}`
-- **Update project state**: update `CHANGELOG.md` and `memory/MEMORY.md` after each PR merge (via `/post-merge`)
-- **TODO**: lives at `{{TODO_PATH}}` — update this project's section there
+- **Update project state**: CHANGELOG and doc updates ride in the PR via `/open-pr`; `/post-merge` syncs, prunes the TODO, and updates `memory/MEMORY.md`
+- **TODO**: lives at `{{TODO_PATH}}` — update the `{{TODO_SECTION}}` section there
+
+## Skills to invoke before planning
+[kit: list this stack's pre-plan skills, one per area (Axiom routers for iOS, web skills for Next.js); the global `/implement` reads this section. One skill; a second only if the first cross-links to it.]
+
+| Area | Skill |
+|------|-------|
+| | |
 
 ## Autonomy
 Git operations, builds, tests, and audits are fully autonomous in this project. Do NOT ask permission to commit, push, create branches, run tests, or create/edit files. Work continuously from branch creation through PR opening, then report back.
