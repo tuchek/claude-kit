@@ -1,6 +1,6 @@
 ---
 name: post-merge
-description: Post-merge cleanup: sync the integration branch, prune the TODO, update memory, ask what's next
+description: Post-merge cleanup: sync the integration branch, prune the TODO, update memory, name what's next
 user_invocable: true
 ---
 
@@ -34,6 +34,11 @@ git pull
 
 If the repo has `memory/MEMORY.md`: update the `latestPR` entry (one line to a short paragraph: what merged, PR number, anything a fresh session needs to know) and fix any memory file the PR invalidated. Commit `chore: memory after <branch> merge` and push. This is the only commit post-merge makes; skip it when nothing changed.
 
-## 4. Report and Ask
+## 4. Report and Hand Off
 
-Print what merged, what was pruned or recorded, and the state of the integration branch. Then ask: **"What would you like to work on next?"**
+Print what merged, what was pruned or recorded, and the state of the integration branch. Then name the next item instead of asking:
+
+- **Tracker package**: when the merged PR names or edits a tracker (sections of `- [ ]` packages), its first package with open items in the tracker's **Order**, as `/implement <package> from <tracker>`.
+- **Otherwise** the item `/next` would pick (its step 1), as `/next`.
+
+End with one line: `/clear` is safe now, because the tracker, the TODO and `latestPR` hold the state.

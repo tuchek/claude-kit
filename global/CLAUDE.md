@@ -55,7 +55,7 @@ Applies to code projects. A project CLAUDE.md that defines its own commit/push f
 7. **Invoke `/open-pr`** — handles lint, build, test, audits, docs, push, PR creation, and the changelog line
 
 ### After Merge
-8. **Invoke `/post-merge`** — syncs branches, prunes the TODO, updates memory, asks what's next
+8. **Invoke `/post-merge`** — syncs branches, prunes the TODO, updates memory, names what's next
 
 ## Check-in Rules
 

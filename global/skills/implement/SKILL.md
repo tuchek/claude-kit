@@ -86,6 +86,8 @@ Do not wait for the merge. Continue with this repo immediately; the client PR bo
 
 Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh the report's deviations. Make small fixes directly and commit them; send larger ones back to the same implementer with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
 
+When the task is a tracker package, tick its items in the tracker on this branch and commit `docs: tick off <package>`; `/post-merge` reads the tracker to name the next package.
+
 ## 9. Ship
 
 Invoke `/open-pr`. Do NOT run its steps by hand; the skill is the checklist.
