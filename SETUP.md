@@ -124,7 +124,7 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
 
 `global/` is a snapshot of `~/.claude` (machine-level config). To set up a fresh machine:
 
-1. Copy contents: `global/CLAUDE.md`, `global/settings.json`, `global/statusline-command.sh` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/commands/` → `~/.claude/commands/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
+1. Copy contents: `global/CLAUDE.md`, `global/settings.json`, `global/statusline-command.sh` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
 2. Install dependencies the hooks/statusline need: `brew install jq gh` (and `gh auth login`)
 3. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; add the missing marketplace registrations):
    - `claude plugin marketplace add CharlesWiltgen/Axiom` (axiom)
@@ -133,6 +133,7 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
    - Then in Claude Code: `/plugin install axiom@axiom-marketplace`, `/plugin install ponytail@ponytail`
 4. **Touch Bar hooks are optional**: `notify.sh` and `launch-touchbar.sh` depend on the `ClaudeTouchBar` app (`~/Desktop/Repos/ClaudeTouchBar`). On machines without it, remove those two hook entries from `settings.json` (keep `session-start-scan.sh`).
 5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. Pulse-iOS keeps its memory in the repo (`memory/`) and links the harness dir to it with `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning.
+6. Add `alias claude='claude --effort max'` to `~/.zshrc`: `settings.json` can't persist `max`.
 
 ## Updating the snapshot
 
