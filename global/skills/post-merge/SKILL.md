@@ -32,7 +32,7 @@ git pull
 
 ## 3. Memory
 
-If the repo has `memory/MEMORY.md`: update the `latestPR` entry (one line to a short paragraph: what merged, PR number, anything a fresh session needs to know) and fix any memory file the PR invalidated. Commit `chore: memory after <branch> merge` and push. This is the only commit post-merge makes; skip it when nothing changed.
+If the repo has `memory/MEMORY.md`: update the `latestPR` entry (one line to a short paragraph: what merged, PR number, anything a fresh session needs to know) and fix any memory file the PR invalidated. When the repo has `agent_docs/device-checks.md`, append the merged PR's Test Plan there as a `## #N <PR title>` section, items as written, instead of listing it in `latestPR` (nothing when the Test Plan is empty). Commit both as `chore: memory after <branch> merge` and push. This is the only commit post-merge makes; skip it when nothing changed.
 
 ## 4. Report and Hand Off
 
