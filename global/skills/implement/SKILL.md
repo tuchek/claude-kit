@@ -35,7 +35,7 @@ If a statement this skill needs is missing, stop and tell the user which line to
 
 Invoke the **single most relevant** skill from the project's pre-plan list BEFORE writing the plan or any code. Invoke a second only if the first explicitly cross-links to it. Loading several up-front is the biggest token waste in this workflow.
 
-Note what you learned from the skill and apply it during implementation.
+Write what applies from the skill into the plan: the implementer sees the plan and the code, not this session.
 
 ## 3. Read Existing Code
 
@@ -47,6 +47,7 @@ Note what you learned from the skill and apply it during implementation.
 ## 4. Plan (Mandatory)
 
 - **Enter plan mode via `EnterPlanMode`. No exceptions.** Write the plan to the path plan mode gives you.
+- **Open with at most five lines**: what changes, and which decisions the user must make. The sections below follow.
 - The plan must cover, at minimum:
   - **Files to create / modify**: explicit list with brief intent per file
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
@@ -60,9 +61,9 @@ Note what you learned from the skill and apply it during implementation.
 - Backend and client steps should be interleaved logically (schema, then model, then service, then views), not "all backend then all client"
 - **Wait for explicit user approval before exiting plan mode.** Do not start coding until the user accepts the plan or requests revisions you then incorporate.
 
-## 5. Model Check
+## 5. Start at Once
 
-After approval, apply the model rule in the global `CLAUDE.md` Defaults.
+After approval, start immediately: no model check, no question. Backend work comes first, in this session (step 6); then step 7 hands the client code to the `implementer` subagent.
 
 ## 6. Backend First (when applicable)
 
@@ -78,13 +79,17 @@ Do not wait for the merge. Continue with this repo immediately; the client PR bo
 ## 7. Branch and Implement
 
 - Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`)
-- Implement in small logical commits (one per logical unit)
-- Follow the patterns from the pre-plan skill, `.claude/rules`, and existing code
+- Launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Wait for its report; it commits in logical units, builds and tests
+- Answer its open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs
 
-## 8. Ship
+## 8. Review
+
+Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh the report's deviations. Make small fixes directly and commit them; send larger ones back to the same implementer with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
+
+## 9. Ship
 
 Invoke `/open-pr`. Do NOT run its steps by hand; the skill is the checklist.
 
-## 9. Report
+## 10. Report
 
 Tell the user the PR is ready with the URL.

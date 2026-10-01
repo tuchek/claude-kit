@@ -14,8 +14,8 @@
 - Default to prose for explanations and status updates. Use bullets only for genuinely enumerable items (steps, file lists, option sets).
 
 ## Defaults
-- Default model is `Fable 5`. The user sets models manually with `/model` — never ask about or suggest model switches for planning.
-- Implementation runs on Sonnet 5. After plan approval, check the active model: if already on Sonnet 5, start implementing immediately without asking; if on a different model, say so and wait for the user to switch.
+- Planning runs on Opus 5.5 in the main session (`opus[1m]` in settings.json). When Fable 5.5 ships, planning moves to Fable.
+- Implementation runs in the `implementer` subagent (Sonnet 5.5, max effort) right after plan approval. The main session plans, writes backend SQL, reviews the diff and ships, and never asks for or suggests a model switch.
 - Read-only subagents (Explore, research, auditors) → `model: "haiku"` by default; bump a specific agent to `sonnet` only if its results prove too noisy. Their findings are always verified by the main session before acting.
 - No Claude attribution in commits, PRs, or git history
 - No Co-Authored-By lines
