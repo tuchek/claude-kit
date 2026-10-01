@@ -7,6 +7,7 @@ This file is written for Claude, not humans. You (Claude) are installing this ki
 - `template/` — copied INTO a target project (project-level Claude config)
 - `global/` — NOT copied per project; it is a snapshot of `~/.claude` for setting up a new machine (see "New machine restore" at the bottom)
 - `global/skills/` — the seven user-level workflow skills (`implement`, `merge-it`, `post-merge`, `push`, `next`, `fix-audits`, `add-todo`). Installed once per machine into `~/.claude/skills/`, never copied per project; each reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md
+- `global/agents/`: user-level subagents, installed into `~/.claude/agents/`. `implementer` (Sonnet 5.5, max effort) writes the code after `/implement`'s plan approval
 
 ## 0. Preconditions
 
@@ -123,7 +124,7 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
 
 `global/` is a snapshot of `~/.claude` (machine-level config). To set up a fresh machine:
 
-1. Copy contents: `global/CLAUDE.md`, `global/settings.json`, `global/statusline-command.sh` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/commands/` → `~/.claude/commands/`; `global/skills/` → `~/.claude/skills/`
+1. Copy contents: `global/CLAUDE.md`, `global/settings.json`, `global/statusline-command.sh` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/commands/` → `~/.claude/commands/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
 2. Install dependencies the hooks/statusline need: `brew install jq gh` (and `gh auth login`)
 3. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; add the missing marketplace registrations):
    - `claude plugin marketplace add CharlesWiltgen/Axiom` (axiom)
@@ -141,5 +142,6 @@ When `~/.claude` config changes meaningfully (new hook, new global rule), refres
 cp ~/.claude/CLAUDE.md ~/.claude/statusline-command.sh global/
 jq 'del(.autoMode)' ~/.claude/settings.json > global/settings.json   # autoMode holds machine-local environment notes
 cp ~/.claude/hooks/*.sh global/hooks/
-cp -R ~/.claude/skills/. global/skills/
+rsync -a --exclude synced ~/.claude/skills/ global/skills/   # synced/ holds the claude.ai account skills
+cp -R ~/.claude/agents/. global/agents/
 ```
