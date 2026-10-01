@@ -124,14 +124,14 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
 
 `global/` is a snapshot of `~/.claude` (machine-level config). To set up a fresh machine:
 
-1. Copy contents: `global/CLAUDE.md`, `global/settings.json`, `global/statusline-command.sh` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
+1. Copy contents: `global/CLAUDE.md`, `global/settings.json` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
 2. Install dependencies the hooks/statusline need: `brew install jq gh` (and `gh auth login`)
 3. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; add the missing marketplace registrations):
    - `claude plugin marketplace add CharlesWiltgen/Axiom` (axiom)
    - `claude plugin marketplace add DietrichGebert/ponytail` (ponytail)
    - `claude plugin marketplace add alirezarezvani/claude-skills` (claude-code-skills)
    - Then in Claude Code: `/plugin install axiom@axiom-marketplace`, `/plugin install ponytail@ponytail`
-4. **Touch Bar hooks are optional**: `notify.sh` and `launch-touchbar.sh` depend on the `ClaudeTouchBar` app (`~/Desktop/Repos/ClaudeTouchBar`). On machines without it, remove those two hook entries from `settings.json` (keep `session-start-scan.sh`).
+4. **Touch Bar hooks are optional**: the SessionStart launch hook opens `~/Applications/ClaudeTouchBar.app` (built from `~/Desktop/Repos/ClaudeTouchBar`), and the Notification hook and the `statusLine` run scripts inside its bundle. On machines without the app, remove those two hook entries and the `statusLine` from `settings.json`, and keep `session-start-scan.sh`.
 5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. Pulse-iOS keeps its memory in the repo (`memory/`) and links the harness dir to it with `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning.
 6. Add `alias claude='claude --effort max'` to `~/.zshrc`: `settings.json` can't persist `max`.
 
@@ -140,7 +140,7 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
 When `~/.claude` config changes meaningfully (new hook, new global rule), refresh `global/` from the live files and push:
 
 ```bash
-cp ~/.claude/CLAUDE.md ~/.claude/statusline-command.sh global/
+cp ~/.claude/CLAUDE.md global/
 jq 'del(.autoMode)' ~/.claude/settings.json > global/settings.json   # autoMode holds machine-local environment notes
 cp ~/.claude/hooks/*.sh global/hooks/
 rsync -a --exclude synced ~/.claude/skills/ global/skills/   # synced/ holds the claude.ai account skills

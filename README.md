@@ -3,7 +3,7 @@
 Portable Claude Code setup: global config snapshot + project template + install playbook.
 
 - `template/` — what a new project gets: CLAUDE.md skeleton, `.claude/` (settings, rules, per-project skills), `.agents/` skill packs, `agent_docs/` skeleton, `.mcp.json`
-- `global/` — snapshot of `~/.claude` (global CLAUDE.md, settings, hooks, statusline, the user-level workflow skills in `global/skills/` and subagents in `global/agents/`) for new-machine setup
+- `global/` — snapshot of `~/.claude` (global CLAUDE.md, settings, hooks, the user-level workflow skills in `global/skills/` and subagents in `global/agents/`) for new-machine setup
 - `SETUP.md` — the playbook Claude executes; humans don't need to read it
 
 ## Use
