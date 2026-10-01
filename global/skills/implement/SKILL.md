@@ -74,7 +74,7 @@ In the backend repo:
 3. Update its API contracts in the same PR
 4. `gh pr create --base <its integration branch>`
 
-Do not wait for the merge. Continue with this repo immediately; the client PR body names the backend PR as a prerequisite.
+Do not wait for the merge. Continue with this repo immediately; the client PR body opens with `**Prerequisite:** <backend repo> #N`, the line `/merge-it` reads to merge both in order.
 
 ## 7. Branch and Implement
 
