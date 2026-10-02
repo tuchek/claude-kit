@@ -14,6 +14,7 @@ The prompt names:
 - **Branch**: already created. Run `git branch --show-current` in the scope repo first; if it prints anything else, stop and report.
 - **Integration branch**: the branch yours merges into.
 - **Scope**: the repo, and the part of the plan that is yours.
+- **Part** (parallel scope only): your worktree path, which is your repo; the feature branch, which is your base; and the files you own.
 
 ## Rules
 
@@ -24,6 +25,8 @@ The prompt names:
 - Commit each logical unit when it is done: plain `git commit -m "type: message"`, the conventional type matching the branch prefix, no attribution or Co-Authored-By lines.
 - Edit Swift files only with Edit or Write. The PostToolUse hook formats and lints each one and hands you any violation: fix the code, never add `swiftlint:disable`. Bash edits (`sed`, heredocs) skip the hook.
 - Never push, open or edit PRs, apply migrations, touch the live database, edit the TODO, memory or the plan, or change files outside the scope.
+- A part runs in its worktree: `cd` there first, and every git, build and test command runs there. Never check out or merge another branch; the main session merges the parts.
+- A part owns its file list: create or edit nothing else. When your part needs a change in a file it doesn't own, stop and report; the main session relays it or makes it after the merge.
 
 ## Stop and report instead of guessing
 
@@ -38,7 +41,7 @@ Run the build and test commands from the scope repo's CLAUDE.md and fix what fai
 
 ## Report
 
-- **Commits**: `git log --oneline <integration branch>..HEAD`
+- **Commits**: `git log --oneline <base>..HEAD`, the base being the integration branch, or the feature branch for a part
 - **Deviations**: every change from the plan, with the reason
 - **Open questions**: what the main session or the user must decide
 - **Build and tests**: each command and its result, with counts and any remaining failures

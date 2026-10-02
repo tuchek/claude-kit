@@ -47,12 +47,16 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 ## 4. Plan (Mandatory)
 
 - **Enter plan mode via `EnterPlanMode`. No exceptions.** Write the plan to the path plan mode gives you.
-- **Open with at most five lines**: what changes, and which decisions the user must make. The sections below follow.
+- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: Sonnet` (the default), or `Implementer: Opus, because <reason>` when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). With a parallel split, each part carries its own model. The sections below follow.
 - The plan must cover, at minimum:
   - **Files to create / modify**: explicit list with brief intent per file
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
   - **Risks and edge cases**: empty/loading/error states, scope, accessibility, localization, concurrency
   - **Test strategy**: what new tests are added, what existing tests need updating
+- **Parallel split**, when the Swift work covers 10 or more files in two or more layers or surfaces with a clean contract between them. One implementer otherwise: a part costs about 3 to 4 minutes of fixed work (orient, build, test, report), the skeleton about 3 and the merge about 2, so a smaller job gains nothing. The section holds:
+  - **Contract**: the code every part compiles against, written out: model fields, protocol methods, the ViewModel's published surface, the mock service
+  - **Parts**: a name, a model, the files it owns and the tests it writes. Every file belongs to exactly one part. A file two parts would touch (Package.swift, AppContainer, AppEnvironmentModifier, SampleData, the mock service) belongs to the skeleton, or to the main session after the merge
+  - Split by layer (data: models, services and their tests; UI: ViewModels, views and their tests) or by surface (one part per screen or flow a multi-surface feature touches)
 - **If backend work was identified in step 1**, the plan must include a "Backend" section covering:
   - Migrations: table schema, columns, constraints, indexes
   - RLS policies: who can read/write what
@@ -63,9 +67,22 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 
 ## 5. Start at Once
 
-After approval, start immediately: no model check, no question. Backend work comes first, in this session (step 6); then step 7 hands the client code to the `implementer` subagent.
+After approval, start immediately: no model check, no question. The implementers launch first; the backend work (step 6) happens while they run.
 
-## 6. Backend First (when applicable)
+1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`).
+2. **Without a split**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Pass `model: "opus"` when the plan's implementer line says so; the agent's `effort: max` applies either way.
+3. **With a split**: write the skeleton yourself from the plan's Contract: every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated, `swift build` green, one commit `feat: skeleton for <feature>`. Then give each part a tree and a branch at the skeleton:
+
+   ```bash
+   git worktree list | grep -q wt-a || git worktree add .claude/worktrees/wt-a --detach   # once per slot
+   git -C .claude/worktrees/wt-a checkout -B <feature-branch>-a <feature-branch>
+   ```
+
+   `.claude/worktrees/` is excluded through `.git/info/exclude`. The slots persist so their builds stay warm; a new slot costs one cold build of about 3 minutes. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base, its model and its file list.
+
+Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
+
+## 6. Backend (when applicable), While the Implementers Run
 
 In the backend repo:
 
@@ -74,17 +91,25 @@ In the backend repo:
 3. Update its API contracts in the same PR
 4. `gh pr create --base <its integration branch>`
 
-Do not wait for the merge. Continue with this repo immediately; the client PR body opens with `**Prerequisite:** <backend repo> #N`, the line `/merge-it` reads to merge both in order.
+Do not wait for the merge. The client PR body opens with `**Prerequisite:** <backend repo> #N`, the line `/merge-it` reads to merge both in order. If writing the SQL changes the contract the plan gave the implementers (an RPC's name, arguments or columns), send the change to the implementer that owns the live service with `SendMessage`.
 
-## 7. Branch and Implement
+## 7. Merge and Verify (split only)
 
-- Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`)
-- Launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Wait for its report; it commits in logical units, builds and tests
-- Answer its open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs
+When every part has reported, in the main checkout on the feature branch:
+
+```bash
+git merge --no-edit <feature-branch>-a && git merge --no-edit <feature-branch>-b
+```
+
+Disjoint file lists merge clean; a conflict means the plan's split was wrong, resolve it by hand. Run the build and `swift test` on the merged tree: each part verified itself against the skeleton, and this is the first build of their work together. Fix a small integration gap directly and commit it; send a larger one to the part that owns the file with `SendMessage`, merge its new commits and build again. Then free the slots:
+
+```bash
+git -C .claude/worktrees/wt-a checkout --detach && git branch -d <feature-branch>-a
+```
 
 ## 8. Review
 
-Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh the report's deviations. Make small fixes directly and commit them; send larger ones back to the same implementer with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
+Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh every report's deviations. Make small fixes directly and commit them; send larger ones back to the implementer that owns the file with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
 
 When the task is a tracker package, tick its items in the tracker on this branch and commit `docs: tick off <package>`; `/post-merge` reads the tracker to name the next package.
 
