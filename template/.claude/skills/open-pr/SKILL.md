@@ -17,13 +17,14 @@ Run these steps in order. Stop and report if any step fails. Argument: `--sim` a
 
 ## 2. Lint (changed files only)
 
-[kit: SwiftLint command below; swap for this stack's linter ({{LINT_CMD}}), keep "changed files, zero warnings"]
+[kit: SwiftLint and SwiftFormat commands below; swap for this stack's linter and formatter ({{LINT_CMD}}), keep "changed files, zero warnings" and the formatter check]
 
 ```bash
 git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xargs swiftlint lint --quiet --force-exclude
+git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xargs swiftformat --lint
 ```
 
-`--force-exclude` honours the `excluded:` list in `.swiftlint.yml` for explicitly passed paths (`SampleData.swift`). Verify zero warnings and zero errors in the changed files and fix any before proceeding. If no Swift files changed, skip. Do not expand the PR with unrelated lint fixes.
+`--force-exclude` honours the `excluded:` list in `.swiftlint.yml` for explicitly passed paths (`SampleData.swift`). Verify zero warnings and zero errors in the changed files and fix any before proceeding. SwiftFormat must report `0/N files require formatting`: the PostToolUse hook formats every Swift file written with Edit or Write, so a flagged file was edited another way (Bash, Xcode) or the hook stopped running. Run `swiftformat` on the flagged files and commit them as `chore: apply SwiftFormat`. If no Swift files changed, skip. Do not expand the PR with unrelated lint fixes.
 
 ## 3. Build
 
