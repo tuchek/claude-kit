@@ -31,7 +31,7 @@ git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xa
 [kit: replace with {{BUILD_CMD}}]
 
 ```
-xcodebuild -project Pulse.xcodeproj -scheme Pulse -destination 'platform=iOS Simulator,name=iPhone 17' build 2>&1 | tail -20
+xcodebuild -project Pulse.xcodeproj -scheme Pulse -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build 2>&1 | tail -20
 ```
 
 If the build fails, stop and report the errors.

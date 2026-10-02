@@ -47,7 +47,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 ## 4. Plan (Mandatory)
 
 - **Enter plan mode via `EnterPlanMode`. No exceptions.** Write the plan to the path plan mode gives you.
-- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: Sonnet` (the default), or `Implementer: Opus, because <reason>` when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). With a parallel split, each part carries its own model. The sections below follow.
+- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <xhigh|max>`. `Sonnet, xhigh` is the default; anything else adds `because <reason>`. Opus when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). `max` when the plan is settled but the code is easy to get subtly wrong (actor isolation and concurrency, state that crosses layers, a change to persisted or decoded data, or similar work that needed code sent back at `xhigh`). Effort is the cheaper lever: try `Sonnet, max` before Opus when the plan is settled. With a parallel split, each part carries its own model and effort. The sections below follow.
 - The plan must cover, at minimum:
   - **Files to create / modify**: explicit list with brief intent per file
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
@@ -55,7 +55,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - **Test strategy**: what new tests are added, what existing tests need updating
 - **Parallel split**, when the Swift work covers 10 or more files in two or more layers or surfaces with a clean contract between them. One implementer otherwise: a part costs about 3 to 4 minutes of fixed work (orient, build, test, report), the skeleton about 3 and the merge about 2, so a smaller job gains nothing. The section holds:
   - **Contract**: the code every part compiles against, written out: model fields, protocol methods, the ViewModel's published surface, the mock service
-  - **Parts**: a name, a model, the files it owns and the tests it writes. Every file belongs to exactly one part. A file two parts would touch (Package.swift, AppContainer, AppEnvironmentModifier, SampleData, the mock service) belongs to the skeleton, or to the main session after the merge
+  - **Parts**: a name, a model and effort, the files it owns and the tests it writes. Every file belongs to exactly one part. A file two parts would touch (Package.swift, AppContainer, AppEnvironmentModifier, SampleData, the mock service) belongs to the skeleton, or to the main session after the merge
   - Split by layer (data: models, services and their tests; UI: ViewModels, views and their tests) or by surface (one part per screen or flow a multi-surface feature touches)
 - **If backend work was identified in step 1**, the plan must include a "Backend" section covering:
   - Migrations: table schema, columns, constraints, indexes
@@ -70,7 +70,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 After approval, start immediately: no model check, no question. The implementers launch first; the backend work (step 6) happens while they run.
 
 1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`).
-2. **Without a split**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Pass `model: "opus"` when the plan's implementer line says so; the agent's `effort: max` applies either way.
+2. **Without a split**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Launch `implementer-max` instead when the plan's implementer line says `max` (the Agent tool takes no effort, so the agent file carries it), and pass `model: "opus"` when it says Opus.
 3. **With a split**: write the skeleton yourself from the plan's Contract: every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated, `swift build` green, one commit `feat: skeleton for <feature>`. Then give each part a tree and a branch at the skeleton:
 
    ```bash
@@ -78,7 +78,7 @@ After approval, start immediately: no model check, no question. The implementers
    git -C .claude/worktrees/wt-a checkout -B <feature-branch>-a <feature-branch>
    ```
 
-   `.claude/worktrees/` is excluded through `.git/info/exclude`. The slots persist so their builds stay warm; a new slot costs one cold build of about 3 minutes. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base, its model and its file list.
+   `.claude/worktrees/` is excluded through `.git/info/exclude`. The slots persist so their builds stay warm; a new slot costs one cold build of about 3 minutes. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base, its model and its file list, as `implementer` or `implementer-max` by its effort.
 
 Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
 

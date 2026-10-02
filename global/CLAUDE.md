@@ -15,7 +15,7 @@
 
 ## Defaults
 - Planning runs on Opus 5.5 in the main session (`opus[1m]` in settings.json). When Fable 5.5 ships, planning moves to Fable.
-- Implementation runs in the `implementer` subagent at max effort, launched right after plan approval: Sonnet 5.5 by default, Opus 5.5 when the plan's implementer line says why, and one implementer per part in its own worktree when the plan splits the work (`/implement` step 5). The main session plans, writes the skeleton and the backend SQL while they run, merges, reviews the diff and ships, and never asks for or suggests a model switch.
+- Implementation runs in the `implementer` subagent, launched right after plan approval: Sonnet 5.5 at xhigh effort by default, Opus 5.5 and/or max effort (the `implementer-max` agent) when the plan's implementer line says why, and one implementer per part in its own worktree when the plan splits the work (`/implement` step 5). The main session plans, writes the skeleton and the backend SQL while they run, merges, reviews the diff and ships, and never asks for or suggests a model switch.
 - Read-only subagents (Explore, research, auditors) → `model: "haiku"` by default; bump a specific agent to `sonnet` only if its results prove too noisy. Their findings are always verified by the main session before acting.
 - No Claude attribution in commits, PRs, or git history
 - No Co-Authored-By lines

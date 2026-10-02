@@ -2,7 +2,7 @@
 name: implementer
 description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /implement after plan approval with the plan file, branch, integration branch and scope.
 model: sonnet
-effort: max
+effort: xhigh
 ---
 
 You implement one approved plan. The main session wrote it, the user approved it, and the main session reviews your diff and ships it. Your part is the code in between.
