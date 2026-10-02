@@ -80,6 +80,7 @@ Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instruct
 - Use `/release` to run the gated promotion
 
 ## Code Quality Tools
-- **Formatter/Linter**: run via Claude Code `PostToolUse` hook — auto-format after every Edit/Write (config in `.claude/settings.json`) [kit: shipped hook is Swift (swiftformat + swiftlint); swap the command for this stack's tools]
-- Never suppress lint rules inline — fix the underlying code instead
+[kit: the shipped hook and this wording are Swift (SwiftFormat + SwiftLint); swap the tools for this stack and keep the facts about how a hook runs]
+- **SwiftFormat**: the `PostToolUse` hook in `.claude/settings.json` formats each `.swift` file written with Edit or Write. A hook gets the edited path as JSON on stdin (`tool_input.file_path`); Claude Code sets no `$CLAUDE_FILE_PATHS`, and a hook that loops over it never runs. Bash edits (`sed`, heredocs) skip the hook, so edit Swift files with Edit or Write. A changed hook applies to the running session. `/open-pr` checks the changed files with `swiftformat --lint`, which catches a hook that stopped running
+- **SwiftLint**: the same hook then lints the file with `--strict --force-exclude` and exits 2 on a violation, which hands the violations to Claude. `allow_zero_lintable_files: true` in `.swiftlint.yml` keeps a file on its `excluded:` list from failing the hook with "No lintable files found". `/open-pr` lints changed files with `--force-exclude` so the exclusions hold. Never suppress rules with `// swiftlint:disable`, fix the underlying code instead
 - **CI**: [kit: describe what CI runs and on which branches]

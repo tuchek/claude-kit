@@ -77,7 +77,7 @@ grep -rn "\[kit:" CLAUDE.md .claude/ agent_docs/ 2>/dev/null
 
 For each marker: keep, delete, or rewrite the marked content per its instruction, then REMOVE the marker itself. Key ones:
 
-- **`.claude/settings.json` hook**: shipped command formats/lints `.swift` files (swiftformat + swiftlint). For other stacks, swap in the equivalent (e.g. prettier + eslint for web, ruff for Python). Keep the shape: format silently, lint `--strict` with `exit 2` so Claude sees failures.
+- **`.claude/settings.json` hook**: the shipped command reads the edited file's path from the hook's JSON stdin (`jq -r '.tool_input.file_path'`, so `jq` must be on PATH; Claude Code sets no `$CLAUDE_FILE_PATHS`), then formats a `.swift` file with swiftformat and lints it with swiftlint `--strict --force-exclude`, exiting 2 on a violation so Claude sees it. For other stacks, swap in the equivalent (e.g. prettier + eslint for web, ruff for Python) and keep the shape: path from stdin, format silently, lint strict with `exit 2`. For a Swift project whose `.swiftlint.yml` has an `excluded:` list, add `allow_zero_lintable_files: true` to it, otherwise an edit to an excluded file fails the hook with "No lintable files found".
 - **`open-pr` step 6b audit matrix**: iOS/Axiom auditor table. For non-iOS stacks, replace with equivalent review agents or a single `/code-review` run.
 - **CLAUDE.md "Skills to invoke before planning"**: list this stack's pre-plan skills (Axiom routers for iOS, web skills for Next.js); the global `/implement` reads this section.
 - **`translate` skill**: iOS String Catalog only. If kept, rewrite the language list, tone rules, and product context; also update the language list inside `scripts/translate.py`.
