@@ -53,7 +53,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
   - **Risks and edge cases**: empty/loading/error states, scope, accessibility, localization, concurrency
   - **Test strategy**: what new tests are added, what existing tests need updating
-- **Parallel split**, when the Swift work covers 10 or more files in two or more layers or surfaces with a clean contract between them. One implementer otherwise: a part costs about 3 to 4 minutes of fixed work (orient, build, test, report), the skeleton about 3 and the merge about 2, so a smaller job gains nothing. The section holds:
+- **Parallel split**, when the Swift work covers 10 or more files in two or more layers or surfaces with a clean contract between them. One implementer otherwise: a part costs about 6 to 7 minutes of fixed work (orient, a cold build of about 3 minutes in its fresh worktree, test, report; the parts pay the cold build at the same time), the skeleton about 3 and the merge about 2, so a smaller job gains nothing. The section holds:
   - **Contract**: the code every part compiles against, written out: model fields, protocol methods, the ViewModel's published surface, the mock service
   - **Parts**: a name, a model and effort, the files it owns and the tests it writes. Every file belongs to exactly one part. A file two parts would touch (Package.swift, AppContainer, AppEnvironmentModifier, SampleData, the mock service) belongs to the skeleton, or to the main session after the merge
   - Split by layer (data: models, services and their tests; UI: ViewModels, views and their tests) or by surface (one part per screen or flow a multi-surface feature touches)
@@ -74,11 +74,10 @@ After approval, start immediately: no model check, no question. The implementers
 3. **With a split**: write the skeleton yourself from the plan's Contract: every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated, `swift build` green, one commit `feat: skeleton for <feature>`. Then give each part a tree and a branch at the skeleton:
 
    ```bash
-   git worktree list | grep -q wt-a || git worktree add .claude/worktrees/wt-a --detach   # once per slot
-   git -C .claude/worktrees/wt-a checkout -B <feature-branch>-a <feature-branch>
+   git worktree add .claude/worktrees/wt-a -b <feature-branch>-a <feature-branch>
    ```
 
-   `.claude/worktrees/` is excluded through `.git/info/exclude`. The slots persist so their builds stay warm; a new slot costs one cold build of about 3 minutes. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base, its model and its file list, as `implementer` or `implementer-max` by its effort.
+   `.claude/worktrees/` is excluded through `.git/info/exclude`. A `wt-a` left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base, its model and its file list, as `implementer` or `implementer-max` by its effort.
 
 Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
 
@@ -101,11 +100,7 @@ When every part has reported, in the main checkout on the feature branch:
 git merge --no-edit <feature-branch>-a && git merge --no-edit <feature-branch>-b
 ```
 
-Disjoint file lists merge clean; a conflict means the plan's split was wrong, resolve it by hand. Run the build and `swift test` on the merged tree: each part verified itself against the skeleton, and this is the first build of their work together. Fix a small integration gap directly and commit it; send a larger one to the part that owns the file with `SendMessage`, merge its new commits and build again. Then free the slots:
-
-```bash
-git -C .claude/worktrees/wt-a checkout --detach && git branch -d <feature-branch>-a
-```
+Disjoint file lists merge clean; a conflict means the plan's split was wrong, resolve it by hand. Run the build and `swift test` on the merged tree: each part verified itself against the skeleton, and this is the first build of their work together. Fix a small integration gap directly and commit it; send a larger one to the part that owns the file with `SendMessage`, merge its new commits and build again. Leave the trees and part branches in place: a fix in steps 8 and 9 can still go back to the part that owns the file, and `/post-merge` removes them after the merge.
 
 ## 8. Review
 
