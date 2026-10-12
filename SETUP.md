@@ -131,7 +131,7 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
    - `claude plugin marketplace add DietrichGebert/ponytail` (ponytail)
    - `claude plugin marketplace add alirezarezvani/claude-skills` (claude-code-skills)
    - Then in Claude Code: `/plugin install axiom@axiom-marketplace`, `/plugin install ponytail@ponytail`
-4. **Touch Bar hooks are optional**: the SessionStart launch hook opens `~/Applications/ClaudeTouchBar.app` (built from `~/Desktop/Repos/ClaudeTouchBar`), and the Notification hook and the `statusLine` run scripts inside its bundle. On machines without the app, remove those two hook entries and the `statusLine` from `settings.json`, and keep `session-start-scan.sh`.
+4. **Touch Bar hooks are optional**: the SessionStart launch hook opens `~/Applications/ClaudeTouchBar.app` (built from `~/Desktop/Repos/ClaudeTouchBar`), and the Notification hook, `statusLine` and `subagentStatusLine` run scripts inside its bundle. On machines without the app, remove those two hook entries and both status lines from `settings.json`, and keep `session-start-scan.sh`.
 5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. Pulse-iOS keeps its memory in the repo (`memory/`) and links the harness dir to it with `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning.
 6. Add `alias claude='claude --effort max'` to `~/.zshrc`: `settings.json` can't persist `max`.
 

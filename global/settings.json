@@ -70,6 +70,10 @@
     "type": "command",
     "command": "bash ~/Applications/ClaudeTouchBar.app/Contents/Resources/statusline.sh"
   },
+  "subagentStatusLine": {
+    "type": "command",
+    "command": "bash ~/Applications/ClaudeTouchBar.app/Contents/Resources/subagent-statusline.sh"
+  },
   "enabledPlugins": {
     "axiom@axiom-marketplace": true,
     "frontend-design@claude-plugins-official": false,
@@ -98,7 +102,9 @@
     "claude-fable-5-1": {
       "effortLevel": "high"
     },
-    "claude-opus-5-5": {}
+    "claude-opus-5-5": {
+      "effortLevel": "xhigh"
+    }
   },
   "skipWorkflowUsageWarning": true,
   "remoteControlAtStartup": false
