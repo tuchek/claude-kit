@@ -84,7 +84,7 @@ Walk the table top to bottom against the changed file types and take the first 3
 
 ### 6c. Launch as background subagents
 
-Launch the selected auditors with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is 10x cheaper with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`.
+Launch the selected auditors with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is a fraction of Sonnet's price with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`.
 
 [kit: Axiom-only; delete for non-iOS] **`--sim`**: if the arguments contain `--sim`, also launch `axiom:simulator-tester` in the background against the changed screens, and tell the user up front that it can take up to an hour. Without `--sim`, the PR body's Verification section says "Simulator: not run" and names the UI that is therefore unverified.
 
