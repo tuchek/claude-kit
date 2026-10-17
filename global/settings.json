@@ -24,7 +24,11 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "opus",
+  "skillOverrides": {
+    "fix-audits": "off",
+    "push": "off"
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -82,7 +86,7 @@
     "vercel@claude-plugins-official": false,
     "figma@claude-plugins-official": false,
     "superpowers@claude-plugins-official": false,
-    "ponytail@ponytail": true
+    "ponytail@ponytail": false
   },
   "extraKnownMarketplaces": {
     "claude-code-skills": {
@@ -100,7 +104,7 @@
   },
   "modelSettings": {
     "claude-fable-5-1": {
-      "effortLevel": "high"
+      "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
       "effortLevel": "xhigh"

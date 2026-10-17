@@ -6,7 +6,7 @@ This file is written for Claude, not humans. You (Claude) are installing this ki
 
 - `template/` — copied INTO a target project (project-level Claude config)
 - `global/` — NOT copied per project; it is a snapshot of `~/.claude` for setting up a new machine (see "New machine restore" at the bottom)
-- `global/skills/` — the seven user-level workflow skills (`implement`, `merge-it`, `post-merge`, `push`, `next`, `fix-audits`, `add-todo`). Installed once per machine into `~/.claude/skills/`, never copied per project; each reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md
+- `global/skills/` — the eight user-level workflow skills (`implement`, `autopilot`, `merge-it`, `post-merge`, `push`, `next`, `fix-audits`, `add-todo`). Installed once per machine into `~/.claude/skills/`, never copied per project; each reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md
 - `global/agents/`: user-level subagents, installed into `~/.claude/agents/`. `implementer` (Sonnet 5.5, xhigh effort) and `implementer-max` (the same rules at max effort, for plans whose implementer line names max) write the code after `/implement`'s plan approval
 
 ## 0. Preconditions
