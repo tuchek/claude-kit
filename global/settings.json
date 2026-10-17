@@ -24,7 +24,8 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "opusplan",
+  "advisorModel": "opus",
   "skillOverrides": {
     "fix-audits": "off",
     "push": "off"
@@ -107,7 +108,10 @@
       "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
-      "effortLevel": "xhigh"
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
     }
   },
   "skipWorkflowUsageWarning": true,

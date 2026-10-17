@@ -14,9 +14,9 @@
 - Default to prose for explanations and status updates. Use bullets only for genuinely enumerable items (steps, file lists, option sets).
 
 ## Defaults
-- Planning runs on Opus 5.5 in the main session (`opus[1m]` in settings.json). When Fable 5.5 ships, planning moves to Fable.
+- The main session runs `opusplan` at high effort: Opus 5.5 in plan mode, Sonnet 5.5 outside it. Opus is the advisor, and `/implement` step 8 consults it on every diff. A complex plan also goes to the `second-opinion` agent on Fable. When Fable 5.5 ships, planning moves to Fable.
 - Implementation runs in the `implementer` subagent, launched right after plan approval: Sonnet 5.5 at xhigh effort by default, Opus 5.5 and/or max effort (the `implementer-max` agent) when the plan's implementer line says why, and one implementer per part in its own worktree when the plan splits the work (`/implement` step 5). The main session plans, writes the skeleton and the backend SQL while they run, merges, reviews the diff and ships, and never asks for or suggests a model switch.
-- Read-only subagents (Explore, research, auditors) → `model: "haiku"` by default; bump a specific agent to `sonnet` only if its results prove too noisy. Their findings are always verified by the main session before acting.
+- Supporting work goes to the Haiku agents, whose model and effort live in their files, so pass no `model`: `Explore` finds and maps code, `tests` runs the approved commands when a run is slow or long, `docs` checks an API against the version in use. Auditors keep `model: "haiku"`. When results prove too noisy, raise effort before model. The main session verifies findings before acting.
 - No Claude attribution in commits, PRs, or git history
 - No Co-Authored-By lines
 
