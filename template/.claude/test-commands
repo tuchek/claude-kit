@@ -1,0 +1,6 @@
+# Approved test commands for the `tests` agent, one per line.
+# The agent runs these and nothing else; ~/.claude/hooks/tests-guard.sh blocks every other Bash command.
+# A line may take extra arguments (a test filter) and may end with `2>&1 | tail -n N`.
+# The guard refuses ; & | < > $ ( ) \ backticks and newlines in extra arguments, and the flags -u, --update*, --watch* and --ui.
+# Keep watch and UI modes out of this file.
+{{TEST_CMD}}

@@ -36,6 +36,7 @@ From the kit checkout into the project root:
 |---|---|---|
 | `template/CLAUDE.md` | `./CLAUDE.md` | If one already exists, MERGE the kit skeleton into it instead of overwriting |
 | `template/.claude/settings.json` | `./.claude/settings.json` | Hook command is Swift-specific — see step 4 |
+| `template/.claude/test-commands` | `./.claude/test-commands` | Approved commands for the `tests` agent, one per line; filled from `{{TEST_CMD}}` (step 3) |
 | `template/.claude/rules/` | `./.claude/rules/` | Swift/SwiftUI lesson files — only for Swift projects; otherwise create an empty `rules/` dir |
 | `template/.claude/skills/` | `./.claude/skills/` | Per-project skills only (`open-pr`, `release`, `show-todo`, `translate`); recreate symlinks for the packs you keep (see step 5) |
 | `template/.agents/skills/` | `./.agents/skills/` | Only the packs this project needs (see step 5) |
@@ -62,7 +63,7 @@ grep -rln "{{" .claude/ .mcp.json CLAUDE.md agent_docs/ scripts/ 2>/dev/null
 | `{{TODO_PATH}}` | Shared TODO path (e.g. `../TODO.md` or `TODO.md`) | step 1 |
 | `{{TODO_SECTION}}` | This project's `##` section in the TODO (e.g. `iOS`) | step 1 |
 | `{{BACKEND_REPO}}` | Companion backend repo path | step 1 (or delete the sections using it) |
-| `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md only | step 1 detection |
+| `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md; `{{TEST_CMD}}` also fills `.claude/test-commands` | step 1 detection |
 | `{{SUPABASE_PROJECT_REF}}` | Supabase project ref in `.mcp.json` | user (or delete the server entry) |
 
 After replacing, `grep -rn "{{" ...` over the same paths must return nothing.

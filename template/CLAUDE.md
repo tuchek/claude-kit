@@ -12,6 +12,7 @@
 ```
 {{TEST_CMD}}
 ```
+The `tests` agent runs only the commands in `.claude/test-commands`, so keep the two in step.
 
 ## How to lint
 ```
