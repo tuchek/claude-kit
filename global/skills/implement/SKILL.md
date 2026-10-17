@@ -63,6 +63,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - Edge functions, if the feature needs server-side logic
   - The live service implementation in this repo replacing the mock
 - Backend and client steps should be interleaved logically (schema, then model, then service, then views), not "all backend then all client"
+- **Complex plan** (an implementer line other than `Sonnet, xhigh`, a parallel split, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval.
 - **Wait for explicit user approval before exiting plan mode.** Do not start coding until the user accepts the plan or requests revisions you then incorporate.
 
 ## 5. Start at Once
@@ -105,6 +106,8 @@ Disjoint file lists merge clean; a conflict means the plan's split was wrong, re
 ## 8. Review
 
 Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh every report's deviations. Make small fixes directly and commit them; send larger ones back to the implementer that owns the file with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
+
+This review runs on Sonnet, so before `/open-pr` consult the advisor on the diff against the plan.
 
 When the task is a tracker package, tick its items in the tracker on this branch and commit `docs: tick off <package>`; `/post-merge` reads the tracker to name the next package.
 

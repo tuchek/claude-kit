@@ -2,6 +2,7 @@
 name: autopilot
 description: Headless ticket runner. Implements one GitHub issue end to end (plan, self-review gate, implementer, review, PR) with nobody in the loop; `run.sh` in this directory launches it as `claude -p "/autopilot <issue>"`, one fresh session per ticket
 user_invocable: true
+model: opus
 ---
 
 # Autopilot
@@ -10,7 +11,7 @@ Implement one GitHub issue with nobody watching. `run.sh` next to this file star
 
 ## Headless
 
-No one reads this session live. Never call `AskUserQuestion` or `EnterPlanMode`, never wait for approval, and skip the session-start report. Every decision `/implement` would hand to the user is either settled here from the ticket and the code, or ends the run with a `blocked` line (step 7). Phase 1: open the PR, never merge it.
+No one reads this session live. Never call `AskUserQuestion` or `EnterPlanMode`, never wait for approval, and skip the session-start report. Every decision `/implement` would hand to the user is either settled here from the ticket and the code, or ends the run with a `blocked` line (step 7). Phase 1: open the PR, never merge it. The skill pins `model: opus` because a headless run never enters plan mode, so under `opusplan` it would plan, gate and review on Sonnet.
 
 ## Project Contract
 
@@ -26,7 +27,7 @@ Follow `/implement` steps 1 to 3 (understand the task, invoke the single most re
 
 ## 3. Gate (replaces plan approval)
 
-Answer each under a `## Gate` heading in the plan, then act on it:
+Consult the advisor on the plan first, the check a human makes in `/implement`, and fold in what holds up. Answer each under a `## Gate` heading in the plan, then act on it:
 
 - **Done means what?** The ticket states it, or the code makes it unambiguous. Otherwise `blocked: ticket doesn't say what done looks like (<what is open>)`.
 - **In scope for autopilot?** No backend work, migration, new dependency, auth, payment or persisted-data-format change, and at most about ten files. Otherwise `blocked: needs a human (<why>)`.
