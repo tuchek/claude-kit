@@ -14,7 +14,7 @@ export LC_ALL=C
 trap 'ec=$?; if [ "$ec" -ne 0 ] && [ "$ec" -ne 2 ]; then exit 2; fi' EXIT
 
 slot='<filter>'
-re_bare='^[A-Za-z0-9_./:*@,+-]+$'
+re_bare='^[A-Za-z0-9_./:@,+-]+$'
 re_cd='^cd[[:space:]]+([A-Za-z0-9_./~@+=,:%-]+)[[:space:]]+&&[[:space:]]+(.+)$'
 re_tail='^(.*[^[:space:]])[[:space:]]+\|[[:space:]]+tail[[:space:]]+-(n[[:space:]]+)?[0-9]+$'
 re_err='^(.*[^[:space:]])[[:space:]]+2>&1$'
@@ -47,8 +47,9 @@ strip_tail() {
   printf '%s' "$s"
 }
 
-# One argument for a <filter> slot: bare [A-Za-z0-9_./:*@,+-]+, or single-quoted with no
-# ' or newline inside. Without its quotes it must not start with - or contain =.
+# One argument for a <filter> slot: bare [A-Za-z0-9_./:@,+-]+, or single-quoted with no
+# ' or newline inside. Without its quotes it must not start with - or contain =. No bare *:
+# the shell would glob it into extra arguments, so a pattern goes in single quotes.
 filter_ok() {
   local a=$1 inner
   [ -n "$a" ] || return 1
