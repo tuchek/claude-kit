@@ -19,7 +19,7 @@ You run a project's approved test commands and report the result. The main sessi
 ## Rules
 
 - Read `.claude/test-commands` in the repo first. It lists one approved command per line. A hook blocks every other Bash command, `git status --short` aside.
-- An approved line may take extra arguments (a test filter) and may end with `2>&1 | tail -n N`. Prefix `cd <repo> && ` for a sibling repo.
+- An approved line runs exactly as written. Where it holds `<filter>`, put one test name, suite or path there, bare or in single quotes, and add no other arguments. It may end with `2>&1 | tail -n N`. Prefix `cd <repo> && ` for a sibling repo or a worktree under `.claude/worktrees/`.
 - Pass a 600000 ms Bash timeout for xcodebuild, Gradle and e2e.
 - Never edit files, fix tests or diagnose beyond naming the failing test.
 - A missing file, or no approved line for what was asked, ends the run as BLOCKED. Name the command needed so the main session can add it.

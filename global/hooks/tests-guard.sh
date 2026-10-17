@@ -1,14 +1,23 @@
 #!/bin/bash
 # PreToolUse hook for the `tests` agent. Lets Bash run only the repo's approved
 # test commands (<repo>/.claude/test-commands, one per line) and `git status --short`.
-# Exit 0 passes the command on to the normal permission check; exit 2 blocks it and
-# hands stderr to the agent. Fails closed: any other exit status becomes 2, because a
-# hook that fails any other way lets the command run.
+# An approved line runs exactly as written. It may hold one <filter> slot, which
+# takes one argument and nothing else. Exit 0 passes the command on to the normal
+# permission check; exit 2 blocks it and hands stderr to the agent. Fails closed:
+# any other exit status becomes 2, because a hook that fails any other way lets
+# the command run.
 
 set -euo pipefail
 set -f
+export LC_ALL=C
 
 trap 'ec=$?; if [ "$ec" -ne 0 ] && [ "$ec" -ne 2 ]; then exit 2; fi' EXIT
+
+slot='<filter>'
+re_bare='^[A-Za-z0-9_./:*@,+-]+$'
+re_cd='^cd[[:space:]]+([A-Za-z0-9_./~@+=,:%-]+)[[:space:]]+&&[[:space:]]+(.+)$'
+re_tail='^(.*[^[:space:]])[[:space:]]+\|[[:space:]]+tail[[:space:]]+-(n[[:space:]]+)?[0-9]+$'
+re_err='^(.*[^[:space:]])[[:space:]]+2>&1$'
 
 block() {
   echo "tests-guard: $1" >&2
@@ -27,10 +36,8 @@ trim() {
 
 # Strip an optional trailing `| tail -n N` / `| tail -N`, then an optional `2>&1`.
 strip_tail() {
-  local s re_tail re_err
+  local s
   s=$(trim "$1")
-  re_tail='^(.*[^[:space:]])[[:space:]]+\|[[:space:]]+tail[[:space:]]+-(n[[:space:]]+)?[0-9]+$'
-  re_err='^(.*[^[:space:]])[[:space:]]+2>&1$'
   if [[ $s =~ $re_tail ]]; then
     s=${BASH_REMATCH[1]}
   fi
@@ -40,20 +47,44 @@ strip_tail() {
   printf '%s' "$s"
 }
 
-# Extra arguments after an approved line: no shell metacharacters, no write or watch flags.
-args_safe() {
-  local r=$1 w
-  case $r in
-    *[\;\&\|\<\>\$\(\)\\\`]*) return 1 ;;
-    *$'\n'* | *$'\r'*) return 1 ;;
-  esac
-  for w in $r; do
-    w=${w//[\'\"]/}
-    case $w in
-      -u | --update* | --watch* | --ui | --ui=*) return 1 ;;
+# One argument for a <filter> slot: bare [A-Za-z0-9_./:*@,+-]+, or single-quoted with no
+# ' or newline inside. Without its quotes it must not start with - or contain =.
+filter_ok() {
+  local a=$1 inner
+  [ -n "$a" ] || return 1
+  if [[ $a =~ $re_bare ]]; then
+    inner=$a
+  elif [ "${#a}" -ge 3 ] && [ "${a:0:1}" = "'" ] && [ "${a: -1}" = "'" ]; then
+    inner=${a:1:${#a}-2}
+    case $inner in
+      *"'"* | *$'\n'*) return 1 ;;
     esac
-  done
+  else
+    return 1
+  fi
+  case $inner in
+    -* | *=*) return 1 ;;
+  esac
   return 0
+}
+
+# $1: approved line (tail stripped), $2: command (tail stripped).
+line_matches() {
+  local l=$1 c=$2 pre post mid
+  if [[ $l != *"$slot"* ]]; then
+    [ "$c" = "$l" ]
+    return
+  fi
+  pre=${l%%"$slot"*}
+  post=${l#*"$slot"}
+  case $post in
+    *"$slot"*) return 1 ;;
+  esac
+  [ "${#c}" -gt $((${#pre} + ${#post})) ] || return 1
+  [[ $c == "$pre"* ]] || return 1
+  [[ $c == *"$post" ]] || return 1
+  mid=${c:${#pre}:$((${#c} - ${#pre} - ${#post}))}
+  filter_ok "$mid"
 }
 
 input=$(cat)
@@ -65,8 +96,9 @@ cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
 
 dir=$cwd
 
-# Optional leading `cd <path> && ` (relative, absolute or ~/).
-re_cd='^cd[[:space:]]+([A-Za-z0-9_./~@+=,:%-]+)[[:space:]]+&&[[:space:]]+(.+)$'
+# Optional leading `cd <path> && ` (relative, absolute or ~/). The target must be the
+# cwd's repo, inside it (worktrees), or a sibling repo in the same parent directory;
+# when the cwd is not in a repo, inside the cwd.
 if [[ $cmd =~ $re_cd ]]; then
   target=${BASH_REMATCH[1]}
   cmd=${BASH_REMATCH[2]}
@@ -78,7 +110,38 @@ if [[ $cmd =~ $re_cd ]]; then
     *) target=$cwd/$target ;;
   esac
   [ -d "$target" ] || block "cd target is not a directory: $target"
-  dir=$target
+
+  cwd_phys=""
+  tgt_phys=""
+  if ! cwd_phys=$(cd "$cwd" 2>/dev/null && pwd -P); then
+    block "cwd is not accessible: $cwd"
+  fi
+  if ! tgt_phys=$(cd "$target" 2>/dev/null && pwd -P); then
+    block "cd target is not accessible: $target"
+  fi
+
+  ok=0
+  cwd_root=""
+  if cwd_root=$(git -C "$cwd_phys" rev-parse --show-toplevel 2>/dev/null); then
+    cwd_root=$(cd "$cwd_root" && pwd -P)
+    tgt_root=""
+    if ! tgt_root=$(git -C "$tgt_phys" rev-parse --show-toplevel 2>/dev/null); then
+      block "cd target is not inside a git repository: $tgt_phys"
+    fi
+    tgt_root=$(cd "$tgt_root" && pwd -P)
+    case $tgt_root in
+      "$cwd_root" | "$cwd_root"/*) ok=1 ;;
+    esac
+    if [ "${tgt_root%/*}" = "${cwd_root%/*}" ]; then
+      ok=1
+    fi
+  else
+    case $tgt_phys in
+      "$cwd_phys" | "$cwd_phys"/*) ok=1 ;;
+    esac
+  fi
+  [ "$ok" = 1 ] || block "cd target is outside the workspace: $tgt_phys" "Allowed: the cwd's repo, a worktree inside it, or a sibling repo in the same parent directory."
+  dir=$tgt_phys
 fi
 
 cmd=$(trim "$cmd")
@@ -105,27 +168,22 @@ while IFS= read -r line || [ -n "$line" ]; do
   case $line in
     "" | "#"*) continue ;;
   esac
-  re_comment='^(.*[^[:space:]])[[:space:]]+#.*$'
-  if [[ $line =~ $re_comment ]]; then
-    line=${BASH_REMATCH[1]}
-  fi
+  # A comment starts at the first whitespace followed by #, as in the shell.
+  line=${line%%" #"*}
+  line=${line%%$'\t#'*}
+  line=$(trim "$line")
+  [ -n "$line" ] || continue
   shown=$line
   line=$(strip_tail "$line")
   [ -n "$line" ] || continue
   approved_list=$approved_list"  $shown"$'\n'
-  if [ "$stripped" = "$line" ]; then
+  if line_matches "$line" "$stripped"; then
     exit 0
-  fi
-  if [[ $stripped == "$line "* ]]; then
-    rest=${stripped#"$line "}
-    if args_safe "$rest"; then
-      exit 0
-    fi
   fi
 done <"$file"
 
 if [ -z "$approved_list" ]; then
   block "no approved test commands in $file" "The file has no command lines."
 fi
-block "command not approved: $cmd" "Approved lines in $file (extra arguments are allowed, but no ; & | < > \$ ( ) \\ backtick or newline, and no -u, --update*, --watch* or --ui):
+block "command not approved: $cmd" "Approved lines in $file (a line runs exactly as written; <filter> takes one test name, suite or path, bare or in single quotes, not starting with - or containing =):
 $approved_list"
