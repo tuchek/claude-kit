@@ -116,10 +116,10 @@ for ((i = 0; i < ${#issues[@]}; i++)); do
   fi
   rm -f "$err"
 
-  # A nonzero exit or a missing result line counts as blocked.
+  # No result line counts as blocked. A matched line wins over a nonzero exit: the PR may be open.
   kind=blocked
   detail="no result line (exit $code)"
-  if [ "$code" -eq 0 ] && [[ $last =~ $re_result ]]; then
+  if [[ $last =~ $re_result ]]; then
     kind=${BASH_REMATCH[1]}
     detail=${BASH_REMATCH[2]}
   fi
