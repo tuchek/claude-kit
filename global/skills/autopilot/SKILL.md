@@ -23,7 +23,7 @@ Same as `/implement`: the integration branch from "PRs target `<branch>`" in the
 
 ## 2. Research and Plan
 
-Follow `/implement` steps 1 to 3 (understand the task, invoke the single most relevant pre-plan skill, read every file you will change). Write the plan to `~/.claude/plans/autopilot-<repo>-<N>.md` with `/implement` step 4's sections: files to create or modify, data flow, risks and edge cases, test strategy, and the implementer line. `Sonnet, xhigh` unless step 4's `max` rule applies. No Opus and no parallel split: a ticket that needs either is too big for autopilot.
+Follow `/implement` steps 1 to 3 (understand the task, invoke the single most relevant pre-plan skill, read every file you will change). Write the plan to `~/.claude/plans/autopilot-<repo>-<N>.md` with `/implement` step 4's sections: files to create or modify, data flow, risks and edge cases, test strategy, and the implementer line. `Sonnet, xhigh` unless step 4's `max` rule applies. No Opus and no parts: a ticket that needs either is too big for autopilot.
 
 ## 3. Gate (replaces plan approval)
 
