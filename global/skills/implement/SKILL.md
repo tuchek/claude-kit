@@ -47,14 +47,14 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 ## 4. Plan (Mandatory)
 
 - **Enter plan mode via `EnterPlanMode`. No exceptions.** Write the plan to the path plan mode gives you.
-- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <medium|high|xhigh|max>`. `Sonnet, xhigh` is the default; anything else adds `because <reason>`. With a parallel split, each part carries its own model and effort. The sections below follow.
+- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <medium|high|xhigh|max> because <reason>`. The model and the effort are your call as the planner: decide them for this plan and give the reason every time, so the user can overrule the line at approval. With a parallel split, each part carries its own line. The sections below follow.
 - **Implementer effort** follows what the plan leaves open. Thinking already scales with the difficulty of each step, so a lower level mostly saves steps and wall-clock time on work the plan has pinned down, and the build, the tests and your review catch what it misses:
   - `medium`: the plan states the exact edits (copy, config, asset or token swaps, one change repeated across files).
   - `high`: the work repeats a pattern the code already has, and the plan names it (another page, component, endpoint or test like an existing one).
   - `xhigh`: the implementer designs within the plan (new components or logic, layout, animation, anything judged by eye).
   - `max`: the plan is settled but the code is easy to get subtly wrong (actor isolation and concurrency, state that crosses layers, a change to persisted or decoded data).
   - Between two levels, take the higher. Work the review had to send back at one level goes one level up the next time.
-- **Implementer model** is Opus when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). Effort is the cheaper lever: try `Sonnet, max` before Opus when the plan is settled.
+- **Implementer model** is Sonnet, or Opus when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). Effort is the cheaper lever: try `Sonnet, max` before Opus when the plan is settled.
 - The plan must cover, at minimum:
   - **Files to create / modify**: explicit list with brief intent per file
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
