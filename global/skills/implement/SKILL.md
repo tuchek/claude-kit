@@ -51,7 +51,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 ## 4. Plan
 
 - Write the plan yourself, to the path plan mode gives you. A `Plan` agent would repeat your reading on the same model.
-- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <medium|high|xhigh|max> because <reason>`. The model and the effort are your call as the planner: decide them for this plan and give the reason every time, so the user can overrule the line at approval. With a parallel split, each part carries its own line. The sections below follow.
+- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <medium|high|xhigh|max> because <reason>`. The model and the effort are your call as the planner: decide them for this plan and give the reason every time, so the user can overrule the line at approval. When the plan has parts, each part carries its own line. The sections below follow.
 - **Implementer effort** follows what the plan leaves open. Thinking already scales with the difficulty of each step, so a lower level mostly saves steps and wall-clock time on work the plan has pinned down, and the build, the tests and your review catch what it misses:
   - `medium`: the plan states the exact edits (copy, config, asset or token swaps, one change repeated across files).
   - `high`: the work repeats a pattern the code already has, and the plan names it (another page, component, endpoint or test like an existing one).
@@ -64,7 +64,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
   - **Risks and edge cases**: empty/loading/error states, scope, accessibility, localization, concurrency
   - **Test strategy**: what new tests are added, what existing tests need updating, and for work judged by eye, which rendered checks the implementer runs and which stay with you
-- **Parts**, when the job is more than one implementer should carry. One implementer is the default: every part starts cold (it reads the plan and the code again, builds in a fresh tree, tests and reports), so a small job gains nothing. Two shapes, which can combine:
+- **Parts**, when the job is more than one implementer should carry. One implementer is the default: every part starts cold (it reads the plan and the code again, builds in a fresh tree, tests and reports), so a small job gains nothing. The section holds the shape (parallel parts, stages, or both), the contract and the parts:
   - **Parallel parts**, for work that separates cleanly by layer (data: models, services and their tests; UI: ViewModels, views and their tests) or by surface (one part per screen, page section or flow). In the Swift repos a part costs about 6 to 7 minutes of fixed work (orient, a cold build of about 3 minutes in its fresh worktree, test, report; the parts pay the cold build at the same time), the skeleton about 3 and the merge about 2, so split from about 10 files in two or more layers or surfaces. Elsewhere, split when each part is clearly worth more than its cold start
   - **Stages**, for work where one piece builds on another (a foundation, then the pages that use it) or that is too large for one run. They run one after another on the feature branch, each a fresh implementer, so no agent carries the whole job in its context
   - **Contract**: what every part builds against, written out: model fields, protocol methods, the ViewModel's published surface, the mock service; on the web, the shared tokens, class names, element ids and function names
@@ -123,7 +123,7 @@ Review `git diff <integration branch>...HEAD` against the plan and `.claude/rule
 Where a fix goes:
 
 - **Small**: make it yourself and commit it.
-- **Larger, in what an implementer just built**: back to that implementer with `SendMessage`, then review its new commits. Check its size first: the notification that it stopped reports `subagent_tokens`, and past about 300k a fresh `implementer` is cheaper, briefed with the plan path, the branch, the findings and the files, at the same implementer line.
+- **Larger, in what an implementer just built**: back to that implementer with `SendMessage`, then review its new commits. Check its size first: the notification that it stopped reports `subagent_tokens`, and past about 300k a fresh `implementer` is cheaper, briefed with the plan path, the branch, the findings and the files, at the same model and effort.
 - **Work that needs its own plan**, even on the same code: a fresh implementer.
 
 A resumed agent re-reads everything it has seen on every step, and re-caches all of it once it has sat idle for a few minutes, so a second round on a large agent is the most expensive way to make a change.
