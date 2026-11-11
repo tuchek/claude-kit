@@ -17,3 +17,7 @@ Claude clones the kit, inspects the project, copies the template, fills the plac
 ## Maintain
 
 Workflow skills and subagents: edit in `~/.claude/skills` and `~/.claude/agents`, then snapshot into `global/`. Per-project skills, rules, hooks: improve in a live project, copy back here, re-genericize, push. See "Keeping the kit fresh" in SETUP.md.
+
+## Measure
+
+`python3 tools/usage.py [YYYY-MM-DD]` reads the local transcripts and prints where the tokens went since that date: per model, per agent type and effort, plan mode or not, prompt size, cold cache writes, and every implementer run. Run it before and after a change to models, effort or context habits. Dollar figures are API list prices, a weight for comparison and not a bill.
