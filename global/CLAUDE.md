@@ -93,7 +93,7 @@ Auditor selection (which Axiom auditor agents run for which file types) is defin
 **Always verify audit findings before implementing** — automated audits produce false positives.
 
 ## Context Hygiene
-- Suggest `/clear` after ~15 substantive exchanges or when context exceeds ~40%
+- Suggest `/clear` at a task boundary after ~15 substantive exchanges or once context passes ~200k tokens. Every request re-reads the whole context, so a session twice the size costs twice as much per turn, and on a 1M window a percentage fires far too late
 - Before clearing: dump key decisions and open items to memory or plan file
 - Front-load session context (goals, constraints, files) into the first message — enables prompt caching
 - Attach screenshots at end of messages, not mid-prompt — images break cache for everything after them
