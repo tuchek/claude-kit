@@ -3,7 +3,7 @@ name: Explore
 description: "Read-only codebase search on Haiku. Use to find where something is defined, used or configured, to map a feature, module or repository (entry points, layers, data flow, tests), or to learn how something works here when that means reading across many files and you need the conclusion, not the files. Give the breadth in the prompt: quick, medium or very thorough. Not for edits, commands or external API docs (docs)."
 tools: Read, Grep, Glob
 model: haiku
-effort: low
+effort: medium
 maxTurns: 40
 omitClaudeMd: true
 ---
