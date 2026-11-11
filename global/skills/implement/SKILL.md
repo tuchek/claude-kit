@@ -35,15 +35,17 @@ If a statement this skill needs is missing, stop and tell the user which line to
 
 ## 2. Invoke the Pre-Plan Skill
 
-Invoke the **single most relevant** skill from the project's pre-plan list BEFORE writing the plan or any code. Invoke a second only if the first explicitly cross-links to it. Loading several up-front is the biggest token waste in this workflow.
+Invoke the single most relevant skill from the project's pre-plan list before writing the plan. Invoke a second only if the first explicitly cross-links to it: a loaded skill stays in context and is re-read on every later request.
 
 Write what applies from the skill into the plan: the implementer sees the plan and the code, not this session.
 
 ## 3. Read Existing Code
 
 - Read every file you plan to modify
-- Read additional files only if you genuinely need their patterns to make a decision; don't pre-load "related" files speculatively
-- Rules in `.claude/rules/*.md` auto-load as project instructions; do NOT re-read them
+- Read additional files only if you need their patterns to make a decision; don't pre-load "related" files speculatively
+- To find where something lives or how widely a pattern is used, send `Explore` and read only what it points at: whatever you read yourself stays in this context for the rest of the session
+- The plan names only APIs you have checked: in the code, or through `docs` for a library or platform API not yet verified in this session
+- Rules in `.claude/rules/*.md` auto-load as project instructions; do not re-read them
 - Consult the architecture doc only when the task touches architecture-level concerns (managers, DI container, navigation graph, routing)
 
 ## 4. Plan
@@ -61,7 +63,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - **Files to create / modify**: explicit list with brief intent per file
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
   - **Risks and edge cases**: empty/loading/error states, scope, accessibility, localization, concurrency
-  - **Test strategy**: what new tests are added, what existing tests need updating
+  - **Test strategy**: what new tests are added, what existing tests need updating, and for work judged by eye, which rendered checks the implementer runs and which stay with you
 - **Parts**, when the job is more than one implementer should carry. One implementer is the default: every part starts cold (it reads the plan and the code again, builds in a fresh tree, tests and reports), so a small job gains nothing. Two shapes, which can combine:
   - **Parallel parts**, for work that separates cleanly by layer (data: models, services and their tests; UI: ViewModels, views and their tests) or by surface (one part per screen, page section or flow). In the Swift repos a part costs about 6 to 7 minutes of fixed work (orient, a cold build of about 3 minutes in its fresh worktree, test, report; the parts pay the cold build at the same time), the skeleton about 3 and the merge about 2, so split from about 10 files in two or more layers or surfaces. Elsewhere, split when each part is clearly worth more than its cold start
   - **Stages**, for work where one piece builds on another (a foundation, then the pages that use it) or that is too large for one run. They run one after another on the feature branch, each a fresh implementer, so no agent carries the whole job in its context
@@ -74,7 +76,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - The live service implementation in this repo replacing the mock
 - Backend and client steps should be interleaved logically (schema, then model, then service, then views), not "all backend then all client"
 - **End with the hand-off**, one line: `After approval (main session): /implement step 5 with this plan, <plan path>`. If the user approves with a cleared context or the session is compacted, the plan is what survives, and this line brings the next context back into the workflow.
-- **Complex plan** (an implementer line that names Opus or `max`, a parallel split, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval.
+- **Complex plan** (an implementer line that names Opus or `max`, parallel parts, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval. Skip it when you are planning on Fable: it would be the same model reading its own plan.
 - **Ask for approval and wait.** Nothing is written until the user accepts the plan; revisions they ask for go into the plan first.
 
 ## 5. Start at Once
@@ -132,7 +134,7 @@ When the task is a tracker package, tick its items in the tracker on this branch
 
 ## 9. Ship
 
-Invoke `/open-pr`. Do NOT run its steps by hand; the skill is the checklist.
+Invoke `/open-pr` rather than running its steps by hand: the skill is the checklist.
 
 ## 10. Report
 
