@@ -114,7 +114,7 @@ Disjoint file lists merge clean; a conflict means the plan's split was wrong, re
 
 Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh every report's deviations. Make small fixes directly and commit them; send larger ones back to the implementer that owns the file with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
 
-This review runs on Sonnet, so before `/open-pr` consult the advisor on the diff against the plan.
+When this review runs on Sonnet (`opusplan` outside plan mode), consult the advisor on the diff against the plan before `/open-pr`. On Opus or Fable the review is already the stronger model's, so skip the consult.
 
 When the task is a tracker package, tick its items in the tracker on this branch and commit `docs: tick off <package>`; `/post-merge` reads the tracker to name the next package.
 
