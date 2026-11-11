@@ -14,7 +14,7 @@ Enter plan mode with `EnterPlanMode` before step 1 and stay in it through step 4
 
 Every run plans and waits for the user's approval before any code is written. A one-line fix is something the user describes directly; invoking `/implement` is their signal that the work needs a plan. Skipped plans produced rework, missed edge cases and quality regressions: the plan is the quality gate.
 
-**Continuing an approved plan.** A plan from this workflow ends with an `After approval` line that points back here (step 4). When you arrive that way, because the user approved the plan with a cleared context, the session was compacted, or they ask you to continue a plan by name, do not plan again: go to step 5 with that plan. Any other invocation is a new task and gets a new plan.
+**Continuing an approved plan.** When the user asks you to continue a plan they already approved (the context was cleared or compacted, or it is a new session), do not plan again: read the plan, check how far the work has come (the branch, its commits, any implementer still running) and pick up at the step that follows. Any other invocation is a new task and gets a new plan.
 
 ## Project Contract
 
@@ -75,7 +75,6 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - Edge functions, if the feature needs server-side logic
   - The live service implementation in this repo replacing the mock
 - Backend and client steps should be interleaved logically (schema, then model, then service, then views), not "all backend then all client"
-- **End with the hand-off**, one line: `After approval (main session): /implement step 5 with this plan, <plan path>`. If the user approves with a cleared context or the session is compacted, the plan is what survives, and this line brings the next context back into the workflow.
 - **Complex plan** (an implementer line that names Opus or `max`, parallel parts, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval. Skip it when you are planning on Fable: it would be the same model reading its own plan.
 - **Ask for approval and wait.** Nothing is written until the user accepts the plan; revisions they ask for go into the plan first.
 
