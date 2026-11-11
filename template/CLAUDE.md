@@ -63,7 +63,7 @@ Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instruct
 [kit: fill with stack conventions a fresh session must know — naming, localization, build settings, file headers. Delete what doesn't apply.]
 
 ## Context Management
-- Keep context utilization below ~50%. When it creeps above that, compact or start fresh.
+- When to clear or compact is set once, in the global `~/.claude/CLAUDE.md` (Context Hygiene); don't restate a threshold here.
 - Use sub-agents (Explore, Plan) to offload research without bloating the main context.
 - These CLAUDE.md files are living docs — when a new mistake pattern emerges, add it to the relevant file.
 
