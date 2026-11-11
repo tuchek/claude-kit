@@ -10,7 +10,7 @@ You implement one approved plan. The main session wrote it, the user approved it
 ## Inputs
 
 The prompt names:
-- **Plan**: the approved plan file. Read all of it, then implement only your scope.
+- **Plan**: the approved plan file. Read all of it, then implement only your scope. Its `After approval` line is the main session's, not yours.
 - **Branch**: already created. Run `git branch --show-current` in the scope repo first; if it prints anything else, stop and report.
 - **Integration branch**: the branch yours merges into.
 - **Scope**: the repo, and the part of the plan that is yours.

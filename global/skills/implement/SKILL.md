@@ -6,13 +6,15 @@ user_invocable: true
 
 # Implement Workflow
 
-Run these steps in order for every implementation task. Do NOT skip steps, even for "simple" changes.
+Plan in plan mode, hand the approved plan to implementers, review their work against the plan, ship through `/open-pr`. Run the steps in order; none is optional because a change looks simple.
 
-## Plan Mode Is Mandatory
+## Plan Mode Comes First
 
-`/implement` always enters plan mode in step 4 and waits for user approval before any code is written. There is no escape hatch: no "this looks small", no "obvious fix", no "the user already described it clearly". If a task is genuinely a one-line typo or modifier swap, the user should describe the change directly, not invoke `/implement`. Invoking `/implement` is itself a signal that the work is non-trivial and requires a plan.
+Enter plan mode with `EnterPlanMode` before step 1 and stay in it through step 4; if the session is already in plan mode, carry on. The model that writes the plan is the one that should read the task and the code, and under `opusplan` only plan mode runs on Opus.
 
-Skipping plan mode produced rework, missed edge cases, and quality regressions. The plan is the quality gate, not a formality.
+Every run plans and waits for the user's approval before any code is written. A one-line fix is something the user describes directly; invoking `/implement` is their signal that the work needs a plan. Skipped plans produced rework, missed edge cases and quality regressions: the plan is the quality gate.
+
+**Continuing an approved plan.** A plan from this workflow ends with an `After approval` line that points back here (step 4). When you arrive that way, because the user approved the plan with a cleared context, the session was compacted, or they ask you to continue a plan by name, do not plan again: go to step 5 with that plan. Any other invocation is a new task and gets a new plan.
 
 ## Project Contract
 
@@ -44,9 +46,9 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 - Rules in `.claude/rules/*.md` auto-load as project instructions; do NOT re-read them
 - Consult the architecture doc only when the task touches architecture-level concerns (managers, DI container, navigation graph, routing)
 
-## 4. Plan (Mandatory)
+## 4. Plan
 
-- **Enter plan mode via `EnterPlanMode`. No exceptions.** Write the plan to the path plan mode gives you.
+- Write the plan yourself, to the path plan mode gives you. A `Plan` agent would repeat your reading on the same model.
 - **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <medium|high|xhigh|max> because <reason>`. The model and the effort are your call as the planner: decide them for this plan and give the reason every time, so the user can overrule the line at approval. With a parallel split, each part carries its own line. The sections below follow.
 - **Implementer effort** follows what the plan leaves open. Thinking already scales with the difficulty of each step, so a lower level mostly saves steps and wall-clock time on work the plan has pinned down, and the build, the tests and your review catch what it misses:
   - `medium`: the plan states the exact edits (copy, config, asset or token swaps, one change repeated across files).
@@ -70,8 +72,9 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - Edge functions, if the feature needs server-side logic
   - The live service implementation in this repo replacing the mock
 - Backend and client steps should be interleaved logically (schema, then model, then service, then views), not "all backend then all client"
+- **End with the hand-off**, one line: `After approval (main session): /implement step 5 with this plan, <plan path>`. If the user approves with a cleared context or the session is compacted, the plan is what survives, and this line brings the next context back into the workflow.
 - **Complex plan** (an implementer line that names Opus or `max`, a parallel split, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval.
-- **Wait for explicit user approval before exiting plan mode.** Do not start coding until the user accepts the plan or requests revisions you then incorporate.
+- **Ask for approval and wait.** Nothing is written until the user accepts the plan; revisions they ask for go into the plan first.
 
 ## 5. Start at Once
 
