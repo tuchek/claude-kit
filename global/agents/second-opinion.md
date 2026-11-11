@@ -1,6 +1,6 @@
 ---
 name: second-opinion
-description: Fable's second opinion on a plan or decision before the main session commits to it. Use for a complex plan (an implementer line other than the default, a parallel split, or backend schema, RLS or persisted-data changes), a hard call between several valid designs, or when the user asks for Fable's view. Pass the plan path or the question and the files that matter. Read-only; returns a verdict and what to change.
+description: Fable's second opinion on a plan or decision before the main session commits to it. Use for a complex plan (an implementer line that names Opus or max, a parallel split, or backend schema, RLS or persisted-data changes), a hard call between several valid designs, or when the user asks for Fable's view. Pass the plan path or the question and the files that matter. Read-only; returns a verdict and what to change.
 tools: Read, Grep, Glob
 model: fable
 effort: xhigh

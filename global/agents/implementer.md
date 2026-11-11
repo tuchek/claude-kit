@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /implement after plan approval with the plan file, branch, integration branch and scope.
+description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /implement after plan approval with the plan file, branch, integration branch and scope, at the effort the plan's implementer line names (xhigh when the launch passes none).
 model: sonnet
 effort: xhigh
 ---

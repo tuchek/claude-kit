@@ -47,7 +47,14 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 ## 4. Plan (Mandatory)
 
 - **Enter plan mode via `EnterPlanMode`. No exceptions.** Write the plan to the path plan mode gives you.
-- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <xhigh|max>`. `Sonnet, xhigh` is the default; anything else adds `because <reason>`. Opus when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). `max` when the plan is settled but the code is easy to get subtly wrong (actor isolation and concurrency, state that crosses layers, a change to persisted or decoded data, or similar work that needed code sent back at `xhigh`). Effort is the cheaper lever: try `Sonnet, max` before Opus when the plan is settled. With a parallel split, each part carries its own model and effort. The sections below follow.
+- **Open with at most five lines**: what changes, which decisions the user must make, and the implementer line: `Implementer: <Sonnet|Opus>, <medium|high|xhigh|max>`. `Sonnet, xhigh` is the default; anything else adds `because <reason>`. With a parallel split, each part carries its own model and effort. The sections below follow.
+- **Implementer effort** follows what the plan leaves open. Thinking already scales with the difficulty of each step, so a lower level mostly saves steps and wall-clock time on work the plan has pinned down, and the build, the tests and your review catch what it misses:
+  - `medium`: the plan states the exact edits (copy, config, asset or token swaps, one change repeated across files).
+  - `high`: the work repeats a pattern the code already has, and the plan names it (another page, component, endpoint or test like an existing one).
+  - `xhigh`: the implementer designs within the plan (new components or logic, layout, animation, anything judged by eye).
+  - `max`: the plan is settled but the code is easy to get subtly wrong (actor isolation and concurrency, state that crosses layers, a change to persisted or decoded data).
+  - Between two levels, take the higher. Work the review had to send back at one level goes one level up the next time.
+- **Implementer model** is Opus when the plan hands the implementer a judgment it could not settle (options to pick between at the code, pass or fail calls on live behavior, a sibling-repo scope with its own rules). Effort is the cheaper lever: try `Sonnet, max` before Opus when the plan is settled.
 - The plan must cover, at minimum:
   - **Files to create / modify**: explicit list with brief intent per file
   - **Data flow**: how the change moves through the layers (models, services, managers, views, or the relevant subset)
@@ -63,7 +70,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - Edge functions, if the feature needs server-side logic
   - The live service implementation in this repo replacing the mock
 - Backend and client steps should be interleaved logically (schema, then model, then service, then views), not "all backend then all client"
-- **Complex plan** (an implementer line other than `Sonnet, xhigh`, a parallel split, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval.
+- **Complex plan** (an implementer line that names Opus or `max`, a parallel split, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval.
 - **Wait for explicit user approval before exiting plan mode.** Do not start coding until the user accepts the plan or requests revisions you then incorporate.
 
 ## 5. Start at Once
@@ -71,14 +78,14 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 After approval, start immediately: no model check, no question. The implementers launch first; the backend work (step 6) happens while they run.
 
 1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`).
-2. **Without a split**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Launch `implementer-max` instead when the plan's implementer line says `max` (the Agent tool takes no effort, so the agent file carries it), and pass `model: "opus"` when it says Opus.
+2. **Without a split**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Pass the line's effort as the Agent tool's `effort` on every launch, and `model: "opus"` when the line says Opus.
 3. **With a split**: write the skeleton yourself from the plan's Contract: every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated, `swift build` green, one commit `feat: skeleton for <feature>`. Then give each part a tree and a branch at the skeleton:
 
    ```bash
    git worktree add .claude/worktrees/wt-a -b <feature-branch>-a <feature-branch>
    ```
 
-   `.claude/worktrees/` is excluded through `.git/info/exclude`. A `wt-a` left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base, its model and its file list, as `implementer` or `implementer-max` by its effort.
+   `.claude/worktrees/` is excluded through `.git/info/exclude`. A `wt-a` left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base and its file list, with its own effort and model passed as in 2.
 
 Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
 

@@ -36,7 +36,7 @@ Consult the advisor on the plan first, the check a human makes in `/implement`, 
 
 ## 4. Implement
 
-Branch off the integration branch as `<type>/<N>-<slug>`. Launch the `implementer` agent (`implementer-max` when the line says max) with the plan path, the branch, the integration branch and the scope, as `/implement` step 5.2. Answer its open questions with `SendMessage` when the ticket or the plan settles them; when the answer is the user's, `blocked: implementer needs a decision: <question>`. A report that stopped on the same error three times is `blocked: <error>`.
+Branch off the integration branch as `<type>/<N>-<slug>`. Launch the `implementer` agent with the plan path, the branch, the integration branch, the scope and the line's effort, as `/implement` step 5.2. Answer its open questions with `SendMessage` when the ticket or the plan settles them; when the answer is the user's, `blocked: implementer needs a decision: <question>`. A report that stopped on the same error three times is `blocked: <error>`.
 
 ## 5. Review
 
