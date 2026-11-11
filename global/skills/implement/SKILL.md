@@ -116,7 +116,15 @@ Disjoint file lists merge clean, and a conflict there means the plan's split was
 
 ## 8. Review
 
-Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh every report's deviations. Make small fixes directly and commit them; send larger ones back to the implementer that owns the file with `SendMessage`, then review its new commits. Name the deviations you keep in the PR summary.
+Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh every report's deviations. Name the deviations you keep in the PR summary.
+
+Where a fix goes:
+
+- **Small**: make it yourself and commit it.
+- **Larger, in what an implementer just built**: back to that implementer with `SendMessage`, then review its new commits. Check its size first: the notification that it stopped reports `subagent_tokens`, and past about 300k a fresh `implementer` is cheaper, briefed with the plan path, the branch, the findings and the files, at the same implementer line.
+- **Work that needs its own plan**, even on the same code: a fresh implementer.
+
+A resumed agent re-reads everything it has seen on every step, and re-caches all of it once it has sat idle for a few minutes, so a second round on a large agent is the most expensive way to make a change.
 
 When this review runs on Sonnet (`opusplan` outside plan mode), consult the advisor on the diff against the plan before `/open-pr`. On Opus or Fable the review is already the stronger model's, so skip the consult.
 
