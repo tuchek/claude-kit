@@ -138,7 +138,9 @@ ctx_sizes = defaultdict(list)
 cold = defaultdict(lambda: [0, 0, 0.0])
 agents = defaultdict(list)
 splits = []
+approvals = []
 main_sessions = 0
+FRESH = 65_000  # what a new context holds before any work: system prompt, CLAUDE.md, a plan
 
 
 def add(scope, rec, c):
@@ -188,6 +190,24 @@ for proj in sorted(os.listdir(ROOT)):
                 cold[cause][1] += cw
                 cold[cause][2] += cw * (p[4] if p else 0) / 1e6
             prev = r
+        # each plan -> not-plan transition is an approved plan: what did carrying the
+        # planning context cost until the next planning phase or the end of the session?
+        i = 0
+        while i < len(recs) - 1:
+            if recs[i]["mode"] == "plan" and recs[i + 1]["mode"] != "plan":
+                j = i + 1
+                p0 = sum(tok(recs[j]["usage"])[:3])
+                n, paid = 0, 0.0
+                while j < len(recs) and recs[j]["mode"] != "plan":
+                    carried = max(0, min(p0, sum(tok(recs[j]["usage"])[:3])) - FRESH)
+                    p = PRICES.get(recs[j]["model"])
+                    paid += carried * (p[2] if p else 0) / 1e6
+                    n += 1
+                    j += 1
+                approvals.append({"p0": p0, "n": n, "$": paid})
+                i = j
+            else:
+                i += 1
         sid = os.path.basename(f)[:-6]
         for af in glob.glob(os.path.join(pdir, sid, "subagents", "agent-*.jsonl")):
             try:
@@ -262,6 +282,17 @@ for model, xs in sorted(ctx_sizes.items(), key=lambda x: -len(x[1])):
 print("\n=== Main session: cold cache writes (30k+ tokens written, less read) ===")
 for cause, (n, t, c) in sorted(cold.items(), key=lambda x: -x[1][2]):
     print(f"{cause:44} {n:>4} times {mil(t):>7} tokens ${c:>5.0f}")
+
+if approvals:
+    print(f"\n=== After plan approval: the planning context carried into execution ({len(approvals)} plans) ===")
+    print(
+        f"median context at approval {k(statistics.median(a['p0'] for a in approvals))}, "
+        f"median requests after it {statistics.median(a['n'] for a in approvals):.0f}"
+    )
+    print(
+        f"re-reading what a fresh {k(FRESH)} context would not hold: ${sum(a['$'] for a in approvals):.0f} total, "
+        f"median ${statistics.median(a['$'] for a in approvals):.2f} per plan (what clearing at approval would save)"
+    )
 
 print("\n=== Subagents by type, model and effort ===")
 print(f"{'type':26} {'model':11} {'effort':6} {'runs':>4} {'med min':>7} {'med req':>7} {'med $':>6} {'total $':>8}")
