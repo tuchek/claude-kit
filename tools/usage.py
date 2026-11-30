@@ -4,7 +4,11 @@
 Reads the local Claude Code transcripts in ~/.claude/projects: each main
 session (<project>/<session>.jsonl) and its subagents
 (<project>/<session>/subagents/agent-*.jsonl with a .meta.json beside it).
-Usage is counted once per API message id.
+Usage is counted once per API message id. A request's usage.iterations lists
+one entry per model call: type "message" for the executor and type
+"advisor_message" (with its own model) for an advisor call. The top-level usage
+sums the executor entries only, so advisor calls are priced from their own
+entries and reported as a third scope, adv.
 
     python3 tools/usage.py [since]        # since: YYYY-MM-DD, default 30 days ago
 
@@ -71,6 +75,23 @@ def tok(u):
     )
 
 
+def executor_entries(u):
+    """The executor's model calls in a usage: the usage itself when it has no iterations (older transcripts)."""
+    its = u.get("iterations")
+    if not its:
+        return [u]
+    return [e for e in its if e.get("type") != "advisor_message"] or [u]
+
+
+def advisor_entries(u):
+    return [e for e in (u.get("iterations") or []) if e.get("type") == "advisor_message"]
+
+
+def prompt_size(u):
+    """The largest prompt (fresh input + cache write + cache read) among the executor's calls in a request."""
+    return max(sum(tok(e)[:3]) for e in executor_entries(u))
+
+
 def parse_ts(s):
     try:
         return datetime.fromisoformat(s.replace("Z", "+00:00"))
@@ -131,6 +152,8 @@ def short(model):
 
 
 by_model = defaultdict(lambda: defaultdict(float))
+adv_groups = defaultdict(lambda: {"n": 0, "$": 0.0, "in": []})  # (agent type or main, executor model) -> advisor calls
+exec_spend = defaultdict(float)  # same key -> what the executor itself cost
 weekly = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
 by_effort = defaultdict(list)
 by_mode = defaultdict(lambda: [0, 0.0])
@@ -150,6 +173,20 @@ def add(scope, rec, c):
         b[key] += val
 
 
+def advisor_calls(r, who):
+    """Price and record the advisor calls inside one request; returns their dollars."""
+    total = 0.0
+    for e in advisor_entries(r["usage"]):
+        c = cost(e.get("model"), e)
+        add("adv", {"model": e.get("model"), "usage": e}, c)
+        g = adv_groups[(who, r["model"])]
+        g["n"] += 1
+        g["$"] += c
+        g["in"].append(sum(tok(e)[:3]))
+        total += c
+    return total
+
+
 for proj in sorted(os.listdir(ROOT)):
     pdir = os.path.join(ROOT, proj)
     if not os.path.isdir(pdir):
@@ -165,6 +202,8 @@ for proj in sorted(os.listdir(ROOT)):
         for r in recs:
             c = cost(r["model"], r["usage"])
             add("main", r, c)
+            split["advisor"] += advisor_calls(r, "main")
+            exec_spend[("main", r["model"])] += c
             iso = r["ts"].isocalendar()
             w = weekly[f"{iso[0]}-W{iso[1]:02d}"][r["model"]]
             w[0] += 1
@@ -174,7 +213,7 @@ for proj in sorted(os.listdir(ROOT)):
             m = by_mode[("plan" if r["mode"] == "plan" else "not plan", r["model"])]
             m[0] += 1
             m[1] += c
-            ctx_sizes[r["model"]].append(it + cw + cr)
+            ctx_sizes[r["model"]].append(prompt_size(r["usage"]))
             split["main"] += c
             if cw >= 30000 and cr < cw:  # most of the prompt was written, not read
                 if prev is None:
@@ -196,10 +235,10 @@ for proj in sorted(os.listdir(ROOT)):
         while i < len(recs) - 1:
             if recs[i]["mode"] == "plan" and recs[i + 1]["mode"] != "plan":
                 j = i + 1
-                p0 = sum(tok(recs[j]["usage"])[:3])
+                p0 = prompt_size(recs[j]["usage"])
                 n, paid = 0, 0.0
                 while j < len(recs) and recs[j]["mode"] != "plan":
-                    carried = max(0, min(p0, sum(tok(recs[j]["usage"])[:3])) - FRESH)
+                    carried = max(0, min(p0, prompt_size(recs[j]["usage"])) - FRESH)
                     p = PRICES.get(recs[j]["model"])
                     paid += carried * (p[2] if p else 0) / 1e6
                     n += 1
@@ -224,11 +263,13 @@ for proj in sorted(os.listdir(ROOT)):
             for r in arecs:
                 c = cost(r["model"], r["usage"])
                 add("sub", r, c)
+                run["adv"] += advisor_calls(r, at)
+                exec_spend[(at, r["model"])] += c
                 it, cw, cr, ot, th = tok(r["usage"])
                 run["$"] += c
                 run["out"] += ot
                 run["th"] += th
-                peak = max(peak, it + cw + cr)
+                peak = max(peak, prompt_size(r["usage"]))
             agents[at].append(
                 {
                     "proj": name,
@@ -243,6 +284,7 @@ for proj in sorted(os.listdir(ROOT)):
                 }
             )
             split[at] += run["$"]
+            split["advisor"] += run["adv"]
         if split:
             splits.append(split)
 
@@ -254,7 +296,7 @@ for (scope, model), b in sorted(by_model.items(), key=lambda x: -x[1]["$"]):
     print(
         f"{scope:5} {short(model):12} {int(b['n']):>6} {mil(b['cw']):>9} {mil(b['cr']):>9} {mil(b['out']):>8} {th:>5.0f}% {b['$']:>7.0f} {100 * b['$'] / grand:>5.1f}%"
     )
-for scope in ("main", "sub"):
+for scope in ("main", "sub", "adv"):
     s = sum(b["$"] for (sc, _), b in by_model.items() if sc == scope)
     print(f"  {scope}: ${s:,.0f} ({100 * s / grand:.0f}%)")
 
@@ -312,11 +354,18 @@ for at, runs in agents.items():
 for _, line in sorted(rows, key=lambda x: -x[0])[:24]:
     print(line)
 
+print("\n=== Advisor calls by agent type and executor model ===")
+print(f"{'agent':26} {'executor':11} {'calls':>5} {'med prompt':>10} {'$':>7} {'of exec $':>9}")
+for (who, model), g in sorted(adv_groups.items(), key=lambda x: -x[1]["$"]):
+    ex = exec_spend[(who, model)]
+    share = f"{100 * g['$'] / ex:>8.0f}%" if ex else f"{'-':>9}"
+    print(f"{who[:26]:26} {short(model)[:11]:11} {g['n']:>5} {k(statistics.median(g['in'])):>10} {g['$']:>7.1f} {share}")
+
 print("\n=== Implementer runs ===")
-print(f"{'date':11} {'project':28} {'model':10} {'eff':6} {'min':>6} {'req':>4} {'out':>6} {'think':>6} {'peak':>6} {'$':>6}  description")
+print(f"{'date':11} {'project':28} {'model':10} {'eff':6} {'min':>6} {'req':>4} {'out':>6} {'think':>6} {'peak':>6} {'$':>6} {'adv':>6}  description")
 for r in sorted((r for at, rs in agents.items() if at.startswith("implementer") for r in rs), key=lambda x: x["date"]):
     print(
-        f"{r['date']:11} {r['proj'][-28:]:28} {short(r['model'])[:10]:10} {str(r['effort']):6} {r['min']:>6.1f} {r['n']:>4} {k(r['out']):>6} {k(r['th']):>6} {k(r['peak']):>6} {r['$']:>6.2f}  {r['desc']}"
+        f"{r['date']:11} {r['proj'][-28:]:28} {short(r['model'])[:10]:10} {str(r['effort']):6} {r['min']:>6.1f} {r['n']:>4} {k(r['out']):>6} {k(r['th']):>6} {k(r['peak']):>6} {r['$']:>6.2f} {r['adv']:>6.2f}  {r['desc']}"
     )
 
 with_impl = [s for s in splits if any(a.startswith("implementer") for a in s)]
