@@ -2,6 +2,7 @@
 name: post-merge
 description: Post-merge cleanup: sync the integration branch, remove the merged work's worktrees, prune the TODO, update memory, name what's next
 user_invocable: true
+effort: medium
 ---
 
 # Post-Merge Workflow
