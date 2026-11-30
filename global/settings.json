@@ -25,7 +25,6 @@
     "defaultMode": "auto"
   },
   "model": "opusplan",
-  "advisorModel": "opus",
   "skillOverrides": {
     "fix-audits": "off",
     "push": "off"
@@ -87,7 +86,8 @@
     "vercel@claude-plugins-official": false,
     "figma@claude-plugins-official": false,
     "superpowers@claude-plugins-official": false,
-    "ponytail@ponytail": false
+    "ponytail@ponytail": false,
+    "matrix-map@claudetouchbar-mods": true
   },
   "extraKnownMarketplaces": {
     "claude-code-skills": {
@@ -101,19 +101,31 @@
         "source": "github",
         "repo": "DietrichGebert/ponytail"
       }
+    },
+    "claudetouchbar-mods": {
+      "source": {
+        "source": "github",
+        "repo": "tuchek/ClaudeTouchBar"
+      }
     }
   },
+  "feedbackDrafts": "off",
   "modelSettings": {
     "claude-fable-5-1": {
       "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "xhigh"
     },
     "claude-sonnet-5-5": {
       "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "xhigh"
     }
   },
+  "advisorModel": "opus",
+  "pluginConfigs": {},
   "skipWorkflowUsageWarning": true,
   "remoteControlAtStartup": false
 }
