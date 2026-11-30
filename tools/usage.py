@@ -130,12 +130,15 @@ def read_requests(path, subagent=False):
                 continue
             if not ts or ts < SINCE or (d.get("isSidechain") and not subagent):
                 continue
+            cm = '"name":"REPL"' in line  # Code Mode's tool_use; a message id spans lines, so flag the record
             rec = seen.get(mid)
             if rec is None:
-                seen[mid] = {"model": model, "usage": u, "ts": ts, "effort": d.get("effort"), "mode": mode}
+                seen[mid] = {"model": model, "usage": u, "ts": ts, "effort": d.get("effort"), "mode": mode, "cm": cm}
                 order.append(mid)
-            elif (u.get("output_tokens", 0) or 0) >= (rec["usage"].get("output_tokens", 0) or 0):
-                rec["usage"] = u
+            else:
+                rec["cm"] = rec["cm"] or cm
+                if (u.get("output_tokens", 0) or 0) >= (rec["usage"].get("output_tokens", 0) or 0):
+                    rec["usage"] = u
     return [seen[i] for i in order]
 
 
@@ -260,6 +263,7 @@ for proj in sorted(os.listdir(ROOT)):
             at = meta.get("agentType") or "?"
             run = defaultdict(float)
             peak = 0
+            cm = any(r["cm"] for r in arecs)
             for r in arecs:
                 c = cost(r["model"], r["usage"])
                 add("sub", r, c)
@@ -279,6 +283,7 @@ for proj in sorted(os.listdir(ROOT)):
                     "n": len(arecs),
                     "min": (arecs[-1]["ts"] - arecs[0]["ts"]).total_seconds() / 60,
                     "peak": peak,
+                    "cm": cm,
                     "desc": (meta.get("description") or "")[:44],
                     **run,
                 }
@@ -362,11 +367,20 @@ for (who, model), g in sorted(adv_groups.items(), key=lambda x: -x[1]["$"]):
     print(f"{who[:26]:26} {short(model)[:11]:11} {g['n']:>5} {k(statistics.median(g['in'])):>10} {g['$']:>7.1f} {share}")
 
 print("\n=== Implementer runs ===")
-print(f"{'date':11} {'project':28} {'model':10} {'eff':6} {'min':>6} {'req':>4} {'out':>6} {'think':>6} {'peak':>6} {'$':>6} {'adv':>6}  description")
-for r in sorted((r for at, rs in agents.items() if at.startswith("implementer") for r in rs), key=lambda x: x["date"]):
+print(f"{'date':11} {'project':28} {'model':10} {'eff':6} {'min':>6} {'req':>4} {'out':>6} {'think':>6} {'peak':>6} {'$':>6} {'adv':>6} {'cm':>2}  description")
+impl_runs = [r for at, rs in agents.items() if at.startswith("implementer") for r in rs]
+for r in sorted(impl_runs, key=lambda x: x["date"]):
     print(
-        f"{r['date']:11} {r['proj'][-28:]:28} {short(r['model'])[:10]:10} {str(r['effort']):6} {r['min']:>6.1f} {r['n']:>4} {k(r['out']):>6} {k(r['th']):>6} {k(r['peak']):>6} {r['$']:>6.2f} {r['adv']:>6.2f}  {r['desc']}"
+        f"{r['date']:11} {r['proj'][-28:]:28} {short(r['model'])[:10]:10} {str(r['effort']):6} {r['min']:>6.1f} {r['n']:>4} {k(r['out']):>6} {k(r['th']):>6} {k(r['peak']):>6} {r['$']:>6.2f} {r['adv']:>6.2f} {'cm' if r['cm'] else '':>2}  {r['desc']}"
     )
+
+if any(r["cm"] for r in impl_runs):
+    for label, rs in (("with Code Mode", [r for r in impl_runs if r["cm"]]), ("without", [r for r in impl_runs if not r["cm"]])):
+        if rs:
+            print(
+                f"  {label:15} {len(rs):>3} runs  median {statistics.median(r['n'] for r in rs):.0f} req, "
+                f"{statistics.median(r['min'] for r in rs):.1f} min, ${statistics.median(r['$'] for r in rs):.2f}"
+            )
 
 with_impl = [s for s in splits if any(a.startswith("implementer") for a in s)]
 agg = defaultdict(float)
