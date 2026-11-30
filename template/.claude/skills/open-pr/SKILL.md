@@ -2,6 +2,7 @@
 name: open-pr
 description: Use when a branch is ready to ship and needs the full pre-PR quality pipeline before review
 user_invocable: true
+effort: high
 ---
 
 # Open PR Workflow
