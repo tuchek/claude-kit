@@ -295,11 +295,11 @@ for proj in sorted(os.listdir(ROOT)):
 
 grand = sum(b["$"] for b in by_model.values()) or 1.0
 print(f"=== Totals since {SINCE:%Y-%m-%d} ({main_sessions} main sessions), API list prices ===")
-print(f"{'scope':5} {'model':12} {'reqs':>6} {'cache wr':>9} {'cache rd':>9} {'output':>8} {'think':>6} {'$':>7} {'share':>6}")
+print(f"{'scope':5} {'model':12} {'reqs':>6} {'input':>7} {'cache wr':>9} {'cache rd':>9} {'output':>8} {'think':>6} {'$':>7} {'share':>6}")
 for (scope, model), b in sorted(by_model.items(), key=lambda x: -x[1]["$"]):
     th = 100 * b["th"] / b["out"] if b["out"] else 0
     print(
-        f"{scope:5} {short(model):12} {int(b['n']):>6} {mil(b['cw']):>9} {mil(b['cr']):>9} {mil(b['out']):>8} {th:>5.0f}% {b['$']:>7.0f} {100 * b['$'] / grand:>5.1f}%"
+        f"{scope:5} {short(model):12} {int(b['n']):>6} {mil(b['in']):>7} {mil(b['cw']):>9} {mil(b['cr']):>9} {mil(b['out']):>8} {th:>5.0f}% {b['$']:>7.0f} {100 * b['$'] / grand:>5.1f}%"
     )
 for scope in ("main", "sub", "adv"):
     s = sum(b["$"] for (sc, _), b in by_model.items() if sc == scope)
