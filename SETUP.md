@@ -40,9 +40,9 @@ A sheet, `stacks/<stack>/STACK.md`, has these sections, in this order:
 | `## After setup` | tool installs and configuration the hook depends on |
 | `## Slots` | one `### <slot id>` section per slot in the table below |
 
-A sheet may add sections of its own after these. Read the whole sheet and follow them where their heading's condition holds.
+A sheet may add sections of its own (the backend sheet's `## Client repos`). Read the whole sheet and follow them where their heading's condition holds.
 
-A slot's **body** is everything under its `### <id>` heading, up to the next `## ` or `### ` heading, without the blank lines at its start and end. It replaces the marker line verbatim. A body that is the single word `none` means: delete the marker line and put nothing in its place. Where a body holds alternatives labeled by flavor (`**react-next**: ...`), keep the one that matches the flavor you detected and drop the label.
+A slot's **body** is everything under its `### <id>` heading, up to the next `## ` or `### ` heading, without the blank lines at its start and end. It replaces the marker line verbatim. A body that is the single word `none` means: delete the marker line and put nothing in its place. Where a body holds alternatives under bold label lines, a flavor (`**react-next**:`) or a condition (`**With the plugin**`), keep the text under the label that fits this project, and drop the other labeled text and the label lines themselves. A sheet that uses labels says how they work at the top of its `## Slots`.
 
 The 14 slots:
 
@@ -63,7 +63,7 @@ The 14 slots:
 | `release.audit` | `/release` step 4 | the full audit suite |
 | `release.distribution` | `/release` step 8 | the distribution checklist |
 
-A slot body may itself hold `{{TOKEN}}`s and `[kit: ...]` judgment markers; resolve them in steps 4 and 5 like any others. Indented bodies (`open-pr.verification`, `release.version`) are copied with their indentation; if one arrives unindented, indent it so it nests where the table says. For `release.version`, delete the blank line between the core's bullet and the marker so the lines stay attached to the bullet. A `none` can leave a lead-in sentence dangling, such as step 9's "For this stack:": drop the lead-in. A step left with only its heading is deleted and the other steps keep their numbers. If `claude.pre-plan` is `none`, write "None apply; verify APIs with the `docs` agent." under its heading, so the section is never empty.
+A slot body may itself hold `{{TOKEN}}`s and `[kit: ...]` judgment markers; resolve them in steps 4 and 5 like any others. Indented bodies (`open-pr.verification`, `release.version`) are copied with their indentation; if one arrives unindented, indent it so it nests where the table says. A `none` can leave a lead-in sentence dangling, such as step 9's "For this stack:": drop the lead-in. A step left with only its heading is deleted and the other steps keep their numbers. If `claude.pre-plan` is `none`, write "None apply; verify APIs with the `docs` agent." under its heading, so the section is never empty.
 
 ## 0. Preconditions
 
@@ -80,18 +80,19 @@ Detect as much as possible before asking anything.
 
 ```bash
 find . -maxdepth 2 \( -name .git -o -name node_modules \) -prune -o \( -name '*.xcodeproj' -o -name '*.xcworkspace' -o -name Package.swift -o -name package.json -o -name index.html -o -name 'settings.gradle*' -o -name AndroidManifest.xml \) -print
-ls -d supabase/config.toml supabase/migrations 2>/dev/null
+ls -d supabase/config.toml supabase/config.jsonc supabase/config.json supabase/migrations supabase/functions 2>/dev/null
 ```
 
 | Sheet | Signals |
 |---|---|
 | `ios` | `*.xcodeproj`, `*.xcworkspace` or `Package.swift` |
 | `web` | `package.json`, or `index.html` with no `package.json` |
-| `backend` | `supabase/config.toml` or `supabase/migrations/` |
+| `backend` | `supabase/config.toml` (or `config.jsonc`, `config.json`), `supabase/migrations/` or `supabase/functions/` |
 | `android` | `settings.gradle`, `settings.gradle.kts` or `AndroidManifest.xml` |
 
 - **One sheet matches**: use it.
 - **An app sheet (`ios`, `web` or `android`) and `backend` both match**: the repo holds its own `supabase/` folder next to the app. Use both, the app sheet first. If the repo has a `package.json` and `supabase/` but no front end (the web sheet's Detect says what counts as one), it is the backend alone.
+- **The app's Supabase project lives in a sibling repo** (the user names a companion backend repo, and this repo has no `supabase/` folder): use the app sheet alone, plus the `## Client repos` section of `stacks/backend/STACK.md`. That section gives the two Supabase rows for the pre-plan table and the paths to name in the backend check. Do not apply the backend sheet's files, hook or slots.
 - **Two app sheets match**: a `package.json` beside an Xcode project or a Gradle build is usually tooling, and the app stack wins. If that does not settle it, ask the user which stack this repo ships.
 - **Nothing matches and the repo has no source yet**: ask the user which stack the project will be (`ios`, `web`, `backend`, `android` or another), then use that sheet's defaults for the commands.
 - **Nothing matches and the repo has code in another stack** (Python, Go, and so on), or the user names a stack with no sheet: use no sheet. See "No sheet" in step 3.
@@ -111,6 +112,7 @@ Ask the user ONLY what you cannot detect, in one message:
 - Whether to create `development`, if only `main` exists
 - Supabase project ref, if the project uses Supabase
 - Companion backend repo path, if any
+- What a chosen sheet's `## Detect` or `## Commands` says to ask (the backend sheet: the folder of the shared API contract types and the client repos)
 
 ## 2. Copy the core
 
@@ -212,7 +214,7 @@ The list names only what the setup wrote: a project's own `scripts/` may hold `{
 | `{{TODO_SECTION}}` | This project's `##` section in the TODO (e.g. `iOS`) | step 1 |
 | `{{BACKEND_REPO}}` | Companion backend repo path | step 1 (or delete the sections using it) |
 | `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md | the sheet's `## Commands`, checked against the project (step 1) |
-| `{{SRC_DIR}}` / `{{TEST_DIR}}` | Source and test folders the `/release` TODO gate greps (e.g. `Pulse` and `PulseTests`, `src` and `e2e`) | step 1 detection |
+| `{{SRC_DIR}}` / `{{TEST_DIR}}` | Source and test folders the `/release` TODO gate greps (e.g. `MyApp` and `MyAppTests`, `src` and `e2e`) | step 1 detection |
 | `{{SUPABASE_PROJECT_REF}}` | Supabase project ref in `.mcp.json` | user (or delete the server entry) |
 
 Stack tokens are listed in the `## Tokens` section of the sheet that uses them, with the value to fill; this table does not repeat them. A sheet whose Tokens section says "None beyond SETUP's table" adds none. A token can sit inside a slot body you pasted, in the hook in `.claude/settings.json`, or in `.claude/test-commands`.
@@ -280,13 +282,13 @@ done
 
 For a single skill, run the loop body with its name. Re-running is safe. Afterwards `ls -l .claude/skills` should show one link per skill; if it shows none, `KIT` was wrong.
 
-Supabase's own two skills are not vendored. Install them from their source, from the project root, when the project uses Supabase:
+Supabase's own two skills (`supabase` and `supabase-postgres-best-practices`) are not vendored. When the project uses Supabase, install them from their source, from the project root:
 
 ```bash
 npx skills add supabase/agent-skills -s '*' -a claude-code -y
 ```
 
-Then check that the skills landed under `.agents/skills/` and `.claude/skills/` of this project. If the command put them somewhere else, say where in your report.
+It writes them into `.claude/skills/` and records them in `skills-lock.json`. They are installed per machine, not committed: the backend sheet's `claude.pre-plan` body says how to keep the copies out of git.
 
 gstack (browser-automation tooling, 41 MB) is not vendored. If the user wants it, copy `.agents/skills/gstack/` from a live project that has it and symlink it the same way.
 
@@ -364,7 +366,7 @@ Run it before every commit; see the root `CLAUDE.md` for how changes to the kit 
 1. Copy contents: `global/CLAUDE.md`, `global/settings.json` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
 2. Install dependencies the hooks/statusline need: `brew install jq gh` (and `gh auth login`). Then the tools of the stacks you work on, because a project's format-and-lint hook does nothing without them:
    - iOS: `brew install swiftformat swiftlint`
-   - Backend (Supabase): `brew install deno supabase/tap/supabase`
+   - Backend (Supabase): `brew install deno supabase`
    - Android: `brew install ktlint` (it pulls in `openjdk`); the Android SDK comes with Android Studio, with `ANDROID_HOME` pointing at it
    - Web: nothing machine-wide; the hook runs the project's own Prettier and ESLint from `node_modules/.bin`, so run `npm ci` (or the project's equivalent) in each project
 3. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; add the missing marketplace registrations):
