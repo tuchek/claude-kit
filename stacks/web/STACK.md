@@ -16,7 +16,9 @@ Test in that order: an Astro project with React islands lists `react` too.
 
 A React app without `next` (Vite, for one) takes `react-next` with three exceptions: no `rules/api-routes.md`, no `nextjs-correctness-auditor`, and the "Server vs Client" section of `rules/components.md` goes.
 
-Supabase add-on: `@supabase/ssr` or `@supabase/supabase-js` in the dependencies. It adds `rules/supabase.md`, `supabase-security-auditor`, the Supabase rows and lines marked in the slots below, and the `supabase` MCP server.
+A `package.json` with none of these dependencies and no HTML pages (tooling scripts beside a backend, for one) is not a web project.
+
+Supabase add-on: `@supabase/ssr` or `@supabase/supabase-js` in the dependencies. It adds `rules/supabase.md`, `supabase-security-auditor`, the Supabase rows and lines marked in the slots below, and the `supabase` MCP server. When the Supabase project lives in a sibling repo, the backend sheet's `## Client repos` section adds its two pre-plan rows and the backend-check paths.
 
 ## Commands
 
@@ -31,19 +33,30 @@ The package manager follows the lockfile: `package-lock.json` is npm, `pnpm-lock
 
 | Token | Meaning | Fill from |
 |---|---|---|
-| `{{FORMAT_CASE}}` | Shell `case` pattern of the files the hook formats with Prettier, such as `*.ts\|*.tsx\|*.css` | the flavor table |
-| `{{LINT_CASE}}` | Shell `case` pattern of the files the hook lints with ESLint | the flavor table |
-| `{{FORMAT_GLOBS}}` | The same files as git pathspecs for `/open-pr`, such as `'*.ts' '*.tsx' '*.css'` | the flavor table |
-| `{{LINT_GLOBS}}` | The linted files as git pathspecs | the flavor table |
+| `{{FORMAT_CASE}}` | Shell `case` pattern of the files the hook formats with Prettier: the extensions joined by a bare pipe | the flavor values below |
+| `{{LINT_CASE}}` | Shell `case` pattern of the files the hook lints with ESLint | the flavor values below |
+| `{{FORMAT_GLOBS}}` | The same files as git pathspecs for `/open-pr`, such as `'*.ts' '*.tsx' '*.css'` | the flavor values below |
+| `{{LINT_GLOBS}}` | The linted files as git pathspecs | the flavor values below |
 
-Flavor values. In this table `\|` is Markdown's escape for a pipe: the hook's `case` patterns hold the bare `|`.
+Flavor values, one token per line. Copy each value exactly as written: the pipes are bare and nothing is escaped, and a `case` pattern with a backslash in it matches no file, so the hook would skip every edit without a word. A static site has no hook and uses none of the four.
 
-| Token | react-next | astro | static |
-|---|---|---|---|
-| `{{FORMAT_CASE}}` | `*.ts\|*.tsx\|*.js\|*.jsx\|*.mjs\|*.css\|*.json` | `*.astro\|*.ts\|*.mjs\|*.js\|*.css\|*.json` | no hook |
-| `{{LINT_CASE}}` | `*.ts\|*.tsx\|*.js\|*.jsx\|*.mjs` | `*.astro\|*.ts\|*.mjs\|*.js` | no hook |
-| `{{FORMAT_GLOBS}}` | `'*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.css' '*.json'` | `'*.astro' '*.ts' '*.mjs' '*.js' '*.css' '*.json'` | not used |
-| `{{LINT_GLOBS}}` | `'*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs'` | `'*.astro' '*.ts' '*.mjs' '*.js'` | not used |
+**react-next**:
+
+```
+FORMAT_CASE   *.ts|*.tsx|*.js|*.jsx|*.mjs|*.css|*.json
+LINT_CASE     *.ts|*.tsx|*.js|*.jsx|*.mjs
+FORMAT_GLOBS  '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.css' '*.json'
+LINT_GLOBS    '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs'
+```
+
+**astro**:
+
+```
+FORMAT_CASE   *.astro|*.ts|*.mjs|*.js|*.css|*.json
+LINT_CASE     *.astro|*.ts|*.mjs|*.js
+FORMAT_GLOBS  '*.astro' '*.ts' '*.mjs' '*.js' '*.css' '*.json'
+LINT_GLOBS    '*.astro' '*.ts' '*.mjs' '*.js'
+```
 
 An extension may be added to both lists when the project has such files and its tools parse them (React islands in an Astro project add `*.tsx` and `*.jsx`); never remove one. List an extension only when the dependency that handles it is installed and configured, because the hook exits 2 on every edit of a linted file that ESLint cannot parse:
 
@@ -57,7 +70,7 @@ An extension may be added to both lists when the project has such files and its 
 
 | Source (in this folder) | Destination | When |
 |---|---|---|
-| `dot-claude/settings.json` | `.claude/settings.json` | react-next and astro, and only when Prettier and ESLint are both installed (the hook fails an edit when ESLint is missing); never for static. Merge into an existing `settings.json` |
+| `dot-claude/settings.json` | `.claude/settings.json` | react-next and astro, when Prettier and ESLint are both devDependencies with a config (After setup): with ESLint missing, the hook fails every edit. Never for static. SETUP merges it into an existing `settings.json` |
 | `dot-claude/rules/components.md` | `.claude/rules/components.md` | react-next |
 | `dot-claude/rules/api-routes.md` | `.claude/rules/api-routes.md` | react-next with `next` |
 | `dot-claude/rules/tests.md` | `.claude/rules/tests.md` | react-next with a test runner |
@@ -105,7 +118,7 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
 
 - **Tools**: `jq` must be on PATH (the hook reads the edited path from its stdin with it), plus Node and the project's package manager. Install the dependencies, so that `node_modules/.bin` exists: the hook exits quietly without it and nothing is formatted.
 - **Prettier and ESLint** (react-next, astro): both must be devDependencies with a config, before the hook is copied. Install what is missing with the project's package manager, or leave the hook out and say so in the commit message. The plugins each extension needs are in the Tokens section.
-- **Ignore files**: list `.claude/` and `.agents/` in ESLint's global ignores and in `.prettierignore`, besides build output and `node_modules`. `/implement` worktrees live under `.claude/worktrees/` and each is a full checkout (with generated types once built), ESLint 9 does not skip dot-directories, and the pack skills are not project code. A generated file Prettier would rewrite goes in `.prettierignore` too: with Supabase, the file `supabase gen types` writes (a regeneration undoes any formatting), and `package-lock.json`.
+- **Ignore files**: list `.claude/` and `.agents/` in ESLint's global ignores and in `.prettierignore`, besides build output and `node_modules`. `/implement` worktrees live under `.claude/worktrees/` and each is a full checkout (with generated types once built), ESLint 9 does not skip dot-directories, and the pack skills are not project code. A generated file Prettier would rewrite goes in `.prettierignore` too: with Supabase, the file `supabase gen types` writes (a regeneration undoes any formatting), and `package-lock.json`. Not verified for this sheet: the hook runs from the main checkout, where those ignores apply, so it may skip a file edited inside a worktree, depending on where the project's ESLint version looks up its config. `/open-pr` checks the changed files either way.
 - **Tailwind v4** (react-next): `prettier-plugin-tailwindcss` needs `tailwindStylesheet` in the Prettier config, set to the global stylesheet (`./app/globals.css` in a create-next-app project). Without it the plugin sorts the theme's own classes first as unknown ones.
 - **Backend check** (Supabase add-on with a companion backend repo): in step 1 of `/open-pr`, the paths whose change means a schema change are the generated types file (`lib/supabase/database.types.ts`, or wherever `supabase gen types` writes) and the service layer that reads the schema. Name them in that marker.
 - **Hook smoke test**: pick a linted file that is already clean and run
@@ -114,7 +127,7 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
   printf '{"tool_input":{"file_path":"%s"}}' "$PWD/<that file>" | CLAUDE_PROJECT_DIR="$PWD" sh -c "$(jq -r '.hooks.PostToolUse[0].hooks[0].command' .claude/settings.json)"; echo "exit $?"
   ```
 
-  It formats the file in place, which changes nothing in a clean one, and must print `exit 0`. `exit 2` with ESLint's output means the lint config is not ready for that file type, or the file has a violation: fix the config first.
+  It formats the file in place, which changes nothing in a clean one, and must print `exit 0`. `exit 2` with ESLint's output means the lint config is not ready for that file type, or the file has a violation: fix the config first. Then run it on a copy of that file with a lint violation added (SETUP's verify step shows how): it must print `exit 2`. `exit 0` there means the hook never reached ESLint: check that both `case` patterns in `.claude/settings.json` hold bare pipes.
 - **Static**: everything in the repo is public unless the host's ignore file hides it, and the kit adds files a site must not serve: `CLAUDE.md`, `CHANGELOG.md`, `.claude/`, `.agents/`, `agent_docs/`, `.mcp.json`, `scripts/` and a repo-root TODO. List each one in the ignore file (`.assetsignore` on Cloudflare Workers static assets, which also lists `.claude`, `.agents`, `CLAUDE.md`, `CHANGELOG.md` and `agent_docs` in the site this sheet came from).
 - **Optional Next.js set** (react-next): pulse-web's wider pre-plan set comes from `laguagu/claude-code-nextjs-skills` through the skills CLI: `npx skills add laguagu/claude-code-nextjs-skills`. It writes `skills-lock.json` (the source record for reinstalling on a new machine), `.agents/skills/` and symlinks in `.claude/skills/`. If the user wants it, add a row to the pre-plan table for each skill they keep: `next-best-practices` (any Next.js code: components, routing, data fetching, caching, metadata; the default for App Router code), `frontend-design` (building new UI), `nextjs-seo` (metadata, sitemaps, robots, structured data), `supabase-postgres-best-practices` (Postgres query, schema and RLS design), `go` (browser smoke test after UI changes), `chrome-devtools` (live browser debugging).
 
