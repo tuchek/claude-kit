@@ -20,13 +20,13 @@ Source: Pulse-iOS, December 2026 (the template as it stood before the stack shee
 
 Read the real values before writing any command. Never guess a scheme or a device.
 
-- Scheme: `xcodebuild -list -json` from the repo root (project or workspace). With one scheme, use it; with several, take the one named like the app and ask when unclear.
-- Device: `xcrun simctl list devices available`. Take the newest iPhone listed. A device that is not listed makes every `xcodebuild` line fail.
+- Scheme: `xcodebuild -list -json` from the repo root (project or workspace). With one scheme, use it; with several, take the one named like the app and ask when unclear. When `xcodebuild` cannot read the project, ask the user for the scheme and say in the report that the build and test lines are unverified.
+- Device: `xcrun simctl list devices available`. Take the newest iPhone listed, unless the user names one that is listed. A device that is not listed makes every `xcodebuild` line fail.
 - Project flag: `-project <Name>.xcodeproj`, or `-workspace <Name>.xcworkspace` when a workspace exists.
 
 For an app with an Xcode project:
 
-- `{{BUILD_CMD}}`: `xcodebuild -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' build 2>&1 | tail -20`
+- `{{BUILD_CMD}}`: `xcodebuild -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' build 2>&1 | tail -20`. In a dual-runner repo (a SwiftPM package beside the project, and an Xcode test target) write `build-for-testing` in place of `build`: it also compiles the Xcode test targets
 - `{{TEST_CMD}}`: `swift test` when a SwiftPM package sits beside the project, otherwise `xcodebuild test -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' 2>&1 | tail -20`, the same text as its line in `.claude/test-commands`
 
 For a plain SwiftPM package: `{{BUILD_CMD}}` is `swift build` and `{{TEST_CMD}}` is `swift test`.
@@ -38,7 +38,7 @@ git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xa
 git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xargs swiftformat --lint
 ```
 
-In a dual-runner repo, CLAUDE.md's "How to test" lists `swift test` first and the `xcodebuild ... test` line as the fallback, and `.claude/test-commands` holds both.
+In a dual-runner repo `{{TEST_CMD}}` is `swift test`, and CLAUDE.md's "How to test" gets a second code block under the first, after the line "Simulator suite (slow, `/release` step 3 runs it):", holding the `xcodebuild test` line. `.claude/test-commands` holds both.
 
 A repo with no code yet: use the project's intended name as the scheme, the newest iPhone simulator from `xcrun simctl list devices available`, and `swift build` plus `swift test` for a package. Say in the summary that the scheme is a guess until the project exists.
 
@@ -53,7 +53,7 @@ None beyond SETUP's table.
 | Source (in this folder) | Destination | When |
 |---|---|---|
 | `dot-claude/settings.json` | `.claude/settings.json` | always; one smoke test after copying (After setup) |
-| `dot-claude/rules/app-entry.md` | `.claude/rules/app-entry.md` | apps with a SwiftUI `App` entry and a dependency container |
+| `dot-claude/rules/app-entry.md` | `.claude/rules/app-entry.md` | apps with a SwiftUI `App` entry (an `@main` struct) and a dependency container |
 | `dot-claude/rules/services.md` | `.claude/rules/services.md` | apps with a service or manager layer; not a SpriteKit game |
 | `dot-claude/rules/swift-views.md` | `.claude/rules/swift-views.md` | every SwiftUI project |
 | `dot-claude/rules/tests.md` | `.claude/rules/tests.md` | every project with Swift Testing tests |
@@ -61,7 +61,7 @@ None beyond SETUP's table.
 | `dot-claude/skills/translate/` | `.claude/skills/translate/` | apps localized with a String Catalog |
 | `scripts/translate.py` | `scripts/translate.py` | with the `translate` skill |
 
-The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types (`PulseApp`, `PulseCore`, `PulseTests`, the manager count). After copying, rewrite those names to the project's, and delete any rule section the project's architecture does not have. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
+The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types (`PulseApp`, `PulseCore`, `PulseTests`, the manager count) and Pulse views. After copying, do three things and no more: replace the Pulse names in the rules themselves with the project's; delete a section whose subject the project does not have (Localization without a String Catalog, mock isolation without mock services); and keep every lesson about SwiftUI, Swift Testing or concurrency as it is, even where its example names a Pulse view, because the example still shows the pattern. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
 
 ## Test commands
 
@@ -90,12 +90,12 @@ Delete the entry when the project is built with the command line only.
 ## After setup
 
 - **Tools**: `brew install swiftformat swiftlint jq`. The hook skips a tool that is not installed and exits 0, so a missing tool means silent no-ops: confirm with `command -v swiftformat swiftlint`. `jq` must be on PATH, because the hook reads the edited path from its JSON stdin.
-- **Config files**: the project needs `.swiftformat` (formatting rules) and `.swiftlint.yml` (lint rules). When `.swiftlint.yml` has an `excluded:` list, add `allow_zero_lintable_files: true` to it, otherwise an edit to an excluded file fails the hook with "No lintable files found". Do not enable analyzer-only rules (`unused_declaration`, `unused_import`) under `opt_in_rules:`: they belong under `analyzer_rules:`.
+- **Config files**: the hook reads the project's `.swiftformat` (formatting rules) and `.swiftlint.yml` (lint rules). Where one is missing, do not write rules of your own: the tool then runs on its defaults, a stricter lint than most projects keep, so say in your final report that the file is the user's to add. When `.swiftlint.yml` has an `excluded:` list, add `allow_zero_lintable_files: true` to it, otherwise an edit to an excluded file fails the hook with "No lintable files found". Do not enable analyzer-only rules (`unused_declaration`, `unused_import`) under `opt_in_rules:`: they belong under `analyzer_rules:`.
 - **What the hook does**: it receives the edited file's path as JSON on stdin (`tool_input.file_path`; Claude Code sets no `$CLAUDE_FILE_PATHS`, and a hook that loops over it never runs). It skips a file outside the repo, compares paths without letter case, counts trees under `.claude/worktrees/` as inside, and acts on `.swift` files only. SwiftFormat rewrites the file in place, then `swiftlint lint --quiet --strict --force-exclude` lints it and the hook exits 2 on a violation, which hands the violations to Claude. A changed hook applies to the running session.
 - **Smoke test**: pipe `{"tool_input":{"file_path":"<repo>/<some>.swift"}}` into the hook command with `CLAUDE_PROJECT_DIR=<repo>` set. A clean file exits 0. A file holding `let s = x as! String` exits 2 with a `force_cast` violation (checked with swiftlint on this Mac, December 2026).
-- **Axiom plugin**: the pre-plan table and the review auditors come from it. `claude plugin marketplace add CharlesWiltgen/Axiom`, then in Claude Code `/plugin install axiom@axiom-marketplace`. Without it, the pre-plan table holds the line "none: verify APIs with the `docs` agent" and `open-pr.reviews` runs `/code-review high` instead of auditors.
+- **Axiom plugin**: the pre-plan table and the review auditors come from it. `claude plugin marketplace add CharlesWiltgen/Axiom`, then in Claude Code `/plugin install axiom@axiom-marketplace`. Without it, replace the `claude.pre-plan` body with SETUP's one line ("None apply; verify APIs with the `docs` agent.") and the `open-pr.reviews` table with a single `/code-review high` run that 6a gates.
 - **Localization**: when the project is localized, rewrite the `translate` skill's language list, tone rules and product context (its `[kit:]` markers), and the language list inside `scripts/translate.py`.
-- **Rule frontmatter**: the five rule files carry `description:` and `globs:` keys, which Claude Code does not read (the one frontmatter key it reads in a rule is `paths:`), so every copied rule loads in every session, as these files always have. To load one only for matching files, replace `globs:` with `paths:` and check each pattern against the project's folders first: a pattern that matches nothing silences the file (`**/Tests/**/*.swift` matches no file under a `MyAppTests/` folder), and a scoped rule loads only once Claude reads a matching file.
+- **Rule frontmatter**: the five rule files carry `description:` and `globs:` keys, which Claude Code does not read (the one frontmatter key it reads in a rule is `paths:`), so every copied rule loads in every session, as these files always have. To load one only for matching files, replace `globs:` with `paths:` and check each pattern against the project's folders first: a pattern that matches nothing silences the file (`**/Tests/**/*.swift` matches no file under a `MyAppTests/` folder), and a scoped rule loads only once Claude reads a matching file. Leave the keys as they are unless the user asks for scoped rules.
 
 ## Slots
 
@@ -120,7 +120,7 @@ Invoke the single most relevant skill before writing a plan or code; a second on
 | Build settings, Swift language mode, test targets | `axiom:axiom-build` |
 | App Store, TestFlight | `axiom:axiom-shipping` |
 
-All twelve skills come from the Axiom plugin (`/plugin install axiom@axiom-marketplace` after `claude plugin marketplace add CharlesWiltgen/Axiom`). Plugin skills are not copied into the project. With a companion Supabase backend, add the Supabase rows from the backend sheet's `## Client repos` section.
+The `axiom:` skills come from the Axiom plugin (`/plugin install axiom@axiom-marketplace` after `claude plugin marketplace add CharlesWiltgen/Axiom`). Plugin skills are not copied into the project. [kit: with a companion Supabase backend, add the two rows from the backend sheet's `## Client repos` section to the table and its install sentence here; otherwise delete this marker]
 
 ### claude.conventions
 
@@ -130,7 +130,7 @@ All twelve skills come from the Axiom plugin (`/plugin install axiom@axiom-marke
 
 ### claude.quality
 
-- **SwiftFormat**: the `PostToolUse` hook in `.claude/settings.json` formats each `.swift` file in this repo written with Edit or Write (rules in `.swiftformat`), and `/open-pr` checks the changed files with `swiftformat --lint`, which catches a hook that stopped running. The hook skips a file outside the repo and compares paths without letter case, because the same folder can arrive as `Org/My-App` or `org/my-app`; trees under `.claude/worktrees/` count as inside. A hook gets the path as JSON on stdin (`tool_input.file_path`); Claude Code sets no `$CLAUDE_FILE_PATHS`, and a hook that loops over it never runs. Bash edits (`sed`, heredocs) skip the hook, so edit Swift files with Edit or Write. A changed hook applies to the running session
+- **SwiftFormat**: the `PostToolUse` hook in `.claude/settings.json` formats each `.swift` file in this repo written with Edit or Write (rules in `.swiftformat`, the tool's defaults while the project has no such file), and `/open-pr` checks the changed files with `swiftformat --lint`, which catches a hook that stopped running. The hook skips a file outside the repo and compares paths without letter case, because the same folder can arrive as `Org/My-App` or `org/my-app`; trees under `.claude/worktrees/` count as inside. A hook gets the path as JSON on stdin (`tool_input.file_path`); Claude Code sets no `$CLAUDE_FILE_PATHS`, and a hook that loops over it never runs. Bash edits (`sed`, heredocs) skip the hook, so edit Swift files with Edit or Write. A changed hook applies to the running session
 - **Formatting restructures code**: SwiftFormat rewrites more than whitespace between Edits. It turned `let s = any as! String` followed by `return s` into `return any as! String`, and its `unusedArguments` rule rewrites a declaration that one Edit leaves unused before the next Edit lands (a new init parameter `createdAt: Date? = nil` became `createdAt _:`, and the assignment added next became `createdAt = createdAt`). Add a parameter in the same Edit as its first use, and edit one file one Edit at a time
 - **SwiftLint**: the same hook then lints the file with `--quiet --strict --force-exclude` and exits 2 on a violation (a `force_cast` is one), which hands the violations to Claude. `allow_zero_lintable_files: true` in `.swiftlint.yml` keeps an excluded file from failing the hook with "No lintable files found". `/open-pr` lints changed files with `--force-exclude` so the exclusions hold. Never suppress rules with `// swiftlint:disable`, fix the underlying code instead
 
@@ -153,7 +153,7 @@ git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xa
 {{BUILD_CMD}}
 ```
 
-[kit: in a repo with both a SwiftPM package and an Xcode test target, use `xcodebuild ... build-for-testing` here instead of `build`, and keep this sentence: `build-for-testing` also compiles the Xcode test targets, the only place a nonisolated suite calling MainActor app code fails, because `swift test` compiles the same tests without the app's default isolation. Otherwise delete this paragraph]
+[kit: keep this paragraph only in a dual-runner repo, where the build line above is the `build-for-testing` one; otherwise delete it] `build-for-testing` also compiles the Xcode test targets, the only place a nonisolated suite calling MainActor app code fails, because `swift test` compiles the same tests without the app's default isolation.
 
 A failure here is a compile error in the app or its test targets, or a scheme or simulator that no longer exists: re-read `xcodebuild -list -json` and `xcrun simctl list devices available` before changing code.
 
@@ -196,7 +196,7 @@ Pick at most 3 auditors. They come from the Axiom plugin; without it, run `/code
 
 | User-visible feature added | [kit: the product overview and the README feature list, when the project has them; delete the row otherwise] |
 | App entry or dependency container changed, or a manager or service added | [kit: the module doc that lists key files and structure, when the project has one; delete the row otherwise] |
-| A language added or removed | the language lists in `.claude/skills/translate/SKILL.md` and `scripts/translate.py` (localized apps only) |
+| [kit: keep this row only for a localized app] A language added or removed | the language lists in `.claude/skills/translate/SKILL.md` and `scripts/translate.py` |
 | New data collected, or an SDK added | `PrivacyInfo.xcprivacy` and the App Store privacy answers |
 
 ### open-pr.verification
@@ -204,7 +204,7 @@ Pick at most 3 auditors. They come from the Axiom plugin; without it, run `/code
     - Build: the result of `{{BUILD_CMD}}`
     - Tests: `{{TEST_CMD}}`, with the pass count
     - Lint: SwiftLint violations and the `swiftformat --lint` result for the changed files
-    - Localization: the coverage `scripts/translate.py stats` reports, and whether step 5 added translations (localized apps only)
+    - [kit: keep this bullet only for a localized app] Localization: the coverage `scripts/translate.py stats` reports, and whether step 5 added translations
     - Simulator: the `axiom:simulator-tester` result when `--sim` ran, otherwise "Simulator: not run" and the UI that is therefore unverified
     - Unverified: what only a device shows (VoiceOver speech, Sign in with Apple, real pushes, Airplane mode)
 
