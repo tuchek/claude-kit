@@ -1,7 +1,7 @@
 ---
 name: translate
 description: Detect untranslated strings in Localizable.xcstrings and generate translations for all supported languages
-user_invocable: true
+user-invocable: true
 ---
 
 # Translate Strings
