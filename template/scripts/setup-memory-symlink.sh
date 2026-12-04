@@ -7,8 +7,8 @@
 set -euo pipefail
 export LC_ALL=C
 
-# Claude Code keys memory to the main checkout's real path: symlinks resolved,
-# canonical case, and the same folder for every subdirectory and worktree
+# Claude Code keys memory to the main checkout's real path, symlinks resolved,
+# and uses that one folder for every subdirectory and worktree
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd -P)"
 MEMORY_DIR="$REPO_DIR/memory"
 
