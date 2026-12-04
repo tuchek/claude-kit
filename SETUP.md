@@ -80,7 +80,7 @@ Detect as much as possible before asking anything.
 
 ```bash
 find . -maxdepth 2 \( -name .git -o -name node_modules \) -prune -o \( -name '*.xcodeproj' -o -name '*.xcworkspace' -o -name Package.swift -o -name package.json -o -name index.html -o -name 'settings.gradle*' -o -name AndroidManifest.xml \) -print
-ls -d supabase/config.toml supabase/config.jsonc supabase/config.json supabase/migrations supabase/functions 2>/dev/null
+ls -d supabase/config.toml supabase/config.jsonc supabase/config.json supabase/migrations supabase/functions 2>/dev/null || true
 ```
 
 | Sheet | Signals |
@@ -94,15 +94,15 @@ ls -d supabase/config.toml supabase/config.jsonc supabase/config.json supabase/m
 - **An app sheet (`ios`, `web` or `android`) and `backend` both match**: the repo holds its own `supabase/` folder next to the app. Use both, the app sheet first. If the repo has a `package.json` and `supabase/` but no front end (the web sheet's Detect says what counts as one), it is the backend alone.
 - **The app's Supabase project lives in a sibling repo** (the user names a companion backend repo, and this repo has no `supabase/` folder): use the app sheet alone, plus the `## Client repos` section of `stacks/backend/STACK.md`. That section gives the two Supabase rows for the pre-plan table and the paths to name in the backend check. Do not apply the backend sheet's files, hook or slots.
 - **Two app sheets match**: a `package.json` beside an Xcode project or a Gradle build is usually tooling, and the app stack wins. If that does not settle it, ask the user which stack this repo ships.
-- **Nothing matches and the repo has no source yet**: ask the user which stack the project will be (`ios`, `web`, `backend`, `android` or another), then use that sheet's defaults for the commands.
+- **Nothing matches and the repo has no source yet**: ask the user which stack the project will be (`ios`, `web`, `backend`, `android` or another), then use that sheet's defaults for the commands. The install writes the Claude setup only: it never creates project code (no Xcode or Gradle project, no `npm init`).
 - **Nothing matches and the repo has code in another stack** (Python, Go, and so on), or the user names a stack with no sheet: use no sheet. See "No sheet" in step 3.
 
-Then read every chosen sheet in full. Its `## Detect` confirms the stack and picks the flavor where it has flavors, and its `## Commands` says how to detect the build, test and lint commands.
+Then read every chosen sheet in full (in the sibling-repo case, only that one section of the backend sheet). Its `## Detect` confirms the stack and picks the flavor where it has flavors, and its `## Commands` says how to detect the build, test and lint commands.
 
 **Other facts to detect:**
 
 - **Build / test / lint commands**: as the sheet's `## Commands` says, checked against the project's manifest, scripts or CI config. They go into `{{BUILD_CMD}}`, `{{TEST_CMD}}` and `{{LINT_CMD}}`.
-- **Default/integration branch**: `git branch -a`. Is there a `development` branch, or is `main` the only one? The workflows assume feature branches merge to an integration branch that periodically promotes to `main`. If only `main` exists, ask whether to create `development`. If the answer is no, `{{DEFAULT_BRANCH}}` is `main` and the project gets no `release` skill (step 3a).
+- **Default/integration branch**: `git branch -a`. Is there a `development` branch, or is `main` the only one? The workflows assume feature branches merge to an integration branch that periodically promotes to `main`. If only `main` exists, ask whether to create `development`. If the answer is no, `{{DEFAULT_BRANCH}}` is `main` and the project gets no `release` skill (step 3a). The install is committed on the integration branch, so check it out before you write anything: `git checkout development`, or `git checkout -b development` when the user asked for a new one.
 - **Workspace shape**: single repo, or a multi-repo workspace with siblings (backend, web, android)?
 - **Memory in the repo**: is there a `memory/` folder at the root? It decides whether step 2 copies the memory-symlink script and how step 5 resolves one marker in `/open-pr`.
 
@@ -112,7 +112,9 @@ Ask the user ONLY what you cannot detect, in one message:
 - Whether to create `development`, if only `main` exists
 - Supabase project ref, if the project uses Supabase
 - Companion backend repo path, if any
-- What a chosen sheet's `## Detect` or `## Commands` says to ask (the backend sheet: the folder of the shared API contract types and the client repos)
+- What a chosen sheet's `## Detect` or `## Commands` says to ask (the backend sheet: the folder of the shared API contract types and the client repos; the web sheet: the host and the production URL)
+
+A fact the user does not know yet is never invented: step 5 says how to write it down as open.
 
 ## 2. Copy the core
 
@@ -138,8 +140,8 @@ If the repo has a `memory/` folder (step 1), also `mkdir -p scripts && cp -n "$K
 
 Also create if missing:
 
-- `CHANGELOG.md` with a `## [Unreleased]` heading
-- The shared TODO file (at the path from step 1) with a section for this project. If the file is outside the repo, there is nothing to commit for it.
+- `CHANGELOG.md`: a `# Changelog` title and an empty `## [Unreleased]` section
+- The shared TODO file (at the path from step 1), or this project's section in it when the file exists: a `# <Project> TODO` title, then `## <section>` (the `{{TODO_SECTION}}` value) with the headings `### P0`, `### P1`, `### P2` and `### P3` under it. `/add-todo` files each item under a `####` subsection of one of those. If the file is outside the repo, there is nothing to commit for it.
 
 ## 3. Apply the sheet
 
@@ -169,8 +171,8 @@ The result keeps one `Edit|Write|MultiEdit` matcher whose `hooks` array holds bo
 
 ### 3c. Test commands and MCP
 
-- **`.claude/test-commands`**: replace its last line, the `[kit: ...]` marker, with the sheet's `## Test commands` lines, one command per line. Each runs exactly as written, so they hold no placeholder you have not filled. For each runner that takes a test filter, a line with a single `<filter>` placeholder is allowed; it takes one test name, suite or path and nothing else. With two sheets, the app's lines come first. In a project that already had the file (step 2), append the sheet's lines instead and leave its other lines alone. If the file is being skipped (3a), do nothing.
-- **`.mcp.json`**: follow the sheet's `## MCP`. With no instruction, keep `github`, and keep `supabase` only if the project uses Supabase (`{{SUPABASE_PROJECT_REF}}` is then filled in step 4); otherwise delete the entry. Add the entries the sheet gives. In a project that already had a `.mcp.json`, add the entries to its `mcpServers` and touch nothing else.
+- **`.claude/test-commands`**: replace its last line, the `[kit: ...]` marker, with the sheet's `## Test commands` lines, one command per line. Each runs exactly as written. A sheet's line may hold a fill-in (`[kit: scheme]`) or a `{{TOKEN}}`: fill them here, with the values from step 1. For each runner that takes a test filter, a line with a single `<filter>` placeholder is allowed; it takes one test name, suite or path and nothing else. With two sheets, the app's lines come first. In a project that already had the file (step 2), append the sheet's lines instead and leave its other lines alone. If the file is being skipped (3a), do nothing.
+- **`.mcp.json`**: follow the sheet's `## MCP`. With no instruction, keep `github`, and keep `supabase` only if the project uses Supabase, in its own `supabase/` folder or through a companion backend repo (`{{SUPABASE_PROJECT_REF}}` is then filled in step 4); otherwise delete the entry. Add the entries the sheet gives. If no server is left, delete `.mcp.json`. In a project that already had a `.mcp.json`, add the entries to its `mcpServers` and touch nothing else.
 
 ### 3d. Slots
 
@@ -180,11 +182,13 @@ For each slot marker in the copied files, in the order they appear:
 /usr/bin/grep -rn --exclude-dir=worktrees -F '[kit: slot ' CLAUDE.md .claude
 ```
 
-find the slot's `### <id>` section in the sheet, take its body, and replace the marker line with it, as "How the core and a sheet fit together" describes. With two sheets, put the app sheet's body first and the backend's right after it; `none` plus a body is just the body, and two `none`s delete the marker. Use the Edit tool, not sed: bodies hold backticks, pipes and quotes.
+find the slot's `### <id>` section in the sheet, take its body, and replace the marker line with it, as "How the core and a sheet fit together" describes. With two sheets, put the app sheet's body first and the backend's right after it; `none` plus a body is just the body, and two `none`s delete the marker. Use the Edit tool, not sed: bodies hold backticks, pipes and quotes. You may fill a body's tokens and resolve its markers as you paste it.
+
+A project without the `release` skill (3a) has no `release.*` markers: those three slots, the markers inside their bodies, and `{{SRC_DIR}}` and `{{TEST_DIR}}` are not used.
 
 ### 3e. After setup
 
-Do the items in the sheet's `## After setup`: the tools the hook needs, and configuration the hook depends on. Install what you can (a package manager, the project's own `npm ci`) and note what you installed. Whatever needs the user (a `/plugin ...` line only they can type in a Claude Code session, a system install you should not run unasked) goes into your final report. A hook whose tool is missing exits 0 quietly and protects nothing, so check that the tools are really on PATH (`command -v <tool>`).
+Do the items in the sheet's `## After setup`: the tools the hook needs, and configuration the hook depends on. Install what you can (a package manager, the project's own `npm ci`) and note what you installed. Whatever needs the user (a `/plugin ...` line only they can type in a Claude Code session, a system install you should not run unasked) goes into your final report. A hook whose tool is missing exits 0 quietly and protects nothing, so check that the tools are really on PATH (`command -v <tool>`). When an item tells you to add lines to a file the project owns (an ignore file, `.editorconfig`, a lint config), add those lines, leave the rest of the file alone, and name the file in your final report.
 
 ### No sheet
 
@@ -201,10 +205,10 @@ For a stack with no sheet, the core still works through judgment:
 Every `{{TOKEN}}` in the copied files must be replaced. Find them all (judge by the output, not the exit status; the command prints nothing once all are filled):
 
 ```bash
-/usr/bin/grep -rn --exclude-dir=worktrees -F '{{' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
+/usr/bin/grep -rnE --exclude-dir=worktrees '\{\{[A-Z][A-Z0-9_]*\}\}' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
 ```
 
-The list names only what the setup wrote: a project's own `scripts/` may hold `{{` legitimately. Use `/usr/bin/grep`, not `grep`: the shell's `grep` may be a function that skips files the repo's `.gitignore` covers, and some repos keep `.claude/` and `CLAUDE.md` ignored.
+The pattern matches kit tokens only (two braces around an upper-case name), so the JSX `style={{...}}` in a copied auditor is not a hit, and the list names only what the setup wrote. Use `/usr/bin/grep`, not `grep`: the shell's `grep` may be a function that skips files the repo's `.gitignore` covers, and some repos keep `.claude/` and `CLAUDE.md` ignored.
 
 | Token | Meaning | Fill from |
 |---|---|---|
@@ -225,6 +229,8 @@ How to fill:
 - In `.claude/settings.json` the value lands inside a JSON string. Escape `\` and `"` the way JSON does. Step 7 runs `jq empty` on the file.
 - When the project has no test folder, delete ` {{TEST_DIR}}/` from the `/release` TODO-gate command instead of naming a folder that does not exist (`grep` exits with an error on a missing path).
 - `{{BACKEND_REPO}}` with no companion repo: delete the sections using it, which are the "Backend" section of `CLAUDE.md` and the "Backend check" bullet of `/open-pr`. Step 5's markers say so too.
+- A value may hold another token (the iOS `{{LINT_CMD}}` holds `{{DEFAULT_BRANCH}}`): fill the commands first, the names and paths after them, and run the grep again.
+- When `{{DEFAULT_BRANCH}}` is `main`, `/open-pr` step 1 ends up reading "`main` or `main`": write `main` once.
 
 After replacing, the grep above must print nothing.
 
@@ -236,10 +242,18 @@ Find them:
 /usr/bin/grep -rn --exclude-dir=worktrees -F '[kit:' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
 ```
 
-For each marker: do what its text says, then REMOVE the marker text itself. A marker runs from `[kit:` to its closing `]`. It tells you to keep, delete or rewrite the content it marks; when it says to delete a section, step or bullet, delete the whole thing, heading included. A marker may sit in a slot body you pasted. The core's own, with where the answer comes from:
+For each marker: do what its text says, then REMOVE the marker text itself. A marker runs from `[kit:` to its closing `]`. It tells you to keep, delete or rewrite the content it marks; when it says to delete a section, step or bullet, delete the whole thing, heading included. A marker may sit in a slot body you pasted. Three rules hold for all of them:
+
+- **Nothing to change is a valid answer.** When the content a marker points at already fits the project (an auditor's scan paths, the tools a rule file assumes), just remove the marker.
+- **Never invent a fact.** When a marker needs something neither the repo nor the user can tell you yet (a production URL, a host, a build setting in a project with no code), write the sentence so it says the fact is not decided and what to fill in later, and list it in your final report.
+- **Delete rather than rewrite** in the rule, auditor and skill files a sheet ships: drop the lines and sections that do not match the project, and do not replace them with rules of your own.
+
+A deletion can take a line break with it: an Edit with an empty replacement may join the line to the next one. After deleting a marker or a sentence, look at the lines around it. Every heading keeps the blank line above it, and each command in a code block stays on its own line.
+
+The core's own markers, with where the answer comes from:
 
 - **CLAUDE.md "What"**: one paragraph from the README, the manifest and what you learned in step 1.
-- **CLAUDE.md "Backend"**, and the **"Backend check"** bullet in `/open-pr` step 1: delete unless there is a companion backend repo. If there is one, name the paths in this repo whose change means a schema change.
+- **CLAUDE.md "Backend"**, and the **"Backend check"** bullet in `/open-pr` step 1: delete unless there is a companion backend repo (a backend repo has none: its clients are not its backend). If there is one, name the paths in this repo whose change means a schema change.
 - **CLAUDE.md "Design constraints"**: the project's non-negotiables, from its README or docs. Never invent product rules: when the repo states none, delete the section.
 - **"Check sibling repos..."** in "How to work": keep only in a multi-repo workspace.
 - **CLAUDE.md "Conventions", the add-what-else marker**: what a fresh session must know that the slot's bullets lack (naming, build settings, file headers); delete the line when there is nothing.
@@ -247,8 +261,8 @@ For each marker: do what its text says, then REMOVE the marker text itself. A ma
 - **CLAUDE.md "Release Workflow"**: deleted with the `release` skill (3a).
 - **`/open-pr` first marker, after "Stop and report if any step fails."**: one sentence on what this project's steps add or drop, such as an argument a step takes or a step that does not exist here; delete the marker when there is nothing to say.
 - **`/open-pr` step 5**: when `open-pr.localization` was `none`, delete the step.
-- **`/open-pr` step 8**: point the table's paths at the project's real docs (README, docs folder, API docs). The "memory" sentence below the table goes when the project's memory lives outside the repo, which is the no-`memory/`-folder case of step 1.
-- **Skills a sheet ships** (the iOS `translate` skill, for instance): their own markers say what to rewrite.
+- **`/open-pr` step 8**: point the table's paths at the project's real docs (README, docs folder, API docs), and drop a row whose trigger cannot occur here or whose file the project lacks (`.claude/test-commands` in a project without one). The "memory" sentence below the table goes when the project's memory lives outside the repo, which is the no-`memory/`-folder case of step 1.
+- **Files a sheet ships** (rules, auditors, the iOS `translate` skill): their own markers say what to rewrite, under the three rules above.
 - **`.claude/test-commands`**: already handled in step 3c.
 
 If you set `CLAUDE.md` aside as `CLAUDE.md.orig` in step 2, fold it in now: its project-specific content (what the product is, constraints, conventions, lessons) replaces the kit placeholders it overlaps with, and any section of the original the skeleton lacks is kept as it is. Then delete `CLAUDE.md.orig`.
@@ -263,7 +277,7 @@ The packs are the vendored skill sets in `packs/`. The sheet's `claude.pre-plan`
 
 | Pack | Install when |
 |---|---|
-| `packs/supabase-pentest/` (23 audit skills) | the project uses Supabase and the user wants the audit skills; `/open-pr` never runs them |
+| `packs/supabase-pentest/` (23 audit skills) | only when the user has asked for the audit skills. Do not ask: for a project that uses Supabase, name the pack in your final report. `/open-pr` never runs them |
 | `packs/vercel-web/` (4 skills) | web frontend work, if the sheet's pre-plan lists them |
 
 A pack skill is installed as `.agents/skills/<name>/` (the cross-agent convention, so Cursor and Codex can read it too) with a relative symlink `.claude/skills/<name>` pointing to `../../.agents/skills/<name>`. For a whole pack:
@@ -307,14 +321,14 @@ Run each check; every one must come out as stated.
 2. No token, no marker, no stray `none` left. Expect no output from any of the three:
 
    ```bash
-   /usr/bin/grep -rn --exclude-dir=worktrees -F '{{' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
+   /usr/bin/grep -rnE --exclude-dir=worktrees '\{\{[A-Z][A-Z0-9_]*\}\}' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
    /usr/bin/grep -rn --exclude-dir=worktrees -F '[kit:' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
    /usr/bin/grep -rnx 'none' CLAUDE.md .claude/skills 2>/dev/null
    ```
 
 3. The JSON parses (list only the files that exist): `jq empty .claude/settings.json .mcp.json`
 
-4. The hook works (skip this when step 3b installed no hook). First confirm the tools it calls are installed (`command -v <tool>`, from the sheet's After setup), because a hook whose tool is missing exits 0 and the test would pass for the wrong reason. Then pipe a payload into the hook from the project root, with a source file the hook acts on (read its `case` patterns; a hook given a file it ignores exits 0 whatever it does):
+4. The hook works (skip this when step 3b installed no hook). First confirm the tools it calls are installed (`command -v <tool>`, from the sheet's After setup), because a hook whose tool is missing exits 0 and the test would pass for the wrong reason. If a tool is missing and you may not install it, skip this check and say in your report that the hook is untested. Then pipe a payload into the hook from the project root, with a source file the hook acts on (read its `case` patterns; a hook given a file it ignores exits 0 whatever it does). In a repo with no source file yet, use the scratch file the sheet's After setup describes:
 
    ```bash
    printf '{"tool_input":{"file_path":"%s"}}' "$PWD/<a source file the hook acts on>" | CLAUDE_PROJECT_DIR="$PWD" sh -c "$(jq -r '.hooks.PostToolUse[0].hooks[0].command' .claude/settings.json)"; echo $?
@@ -322,13 +336,13 @@ Run each check; every one must come out as stated.
 
    It prints `0` for a clean file and `2`, with the violations on stderr, for one that breaks a lint rule. For the second hook of a two-sheet install use `hooks[1]` and a file of that stack. If the project had a `settings.json` before, `PostToolUse[0]` may not be the kit's matcher: look at `jq '.hooks.PostToolUse' .claude/settings.json`. The formatter rewrites the file in place; if `git diff` shows the test file changed and you do not want that reformatting in your commit, `git checkout -- <file>`. To see a `2`, copy a source file to a new name in the same folder, break it, run the command on the copy, then delete the copy.
 
-5. Read `CLAUDE.md` and `.claude/skills/open-pr/SKILL.md` once, top to bottom. `/open-pr` should run steps 1 to 11, missing only a step you deleted on purpose, with no dangling lead-in and no mention of a backend, a localization step or a `release` skill the project lacks.
+5. Read `CLAUDE.md` and `.claude/skills/open-pr/SKILL.md` once, top to bottom. `/open-pr` should run steps 1 to 11, missing only a step you deleted on purpose, with no dangling lead-in and no mention of a backend, a localization step or a `release` skill the project lacks. Look for the damage a deletion leaves: two lines joined into one, a heading with no blank line above it, two commands on one line of a code block (in a project that has `/release`, read its step 2 for that).
 
-Commit what the install wrote as `chore: add claude setup from claude-kit`. Stage it by path (`git status --short` shows what the setup added) and leave the project's unrelated changes out. If the project's `.gitignore` covers `.claude/` or `CLAUDE.md`, the project keeps them local on purpose: `git add` will skip them, so do not force-add; say so in your report.
+Commit what the install wrote as `chore: add claude setup from claude-kit`, on the integration branch you checked out in step 1. Do not push: that is the user's call. Stage it by path (`git status --short` shows what the setup added) and leave the project's unrelated changes out. If the project's `.gitignore` covers `.claude/` or `CLAUDE.md`, the project keeps them local on purpose: `git add` will skip them, so do not force-add; say so in your report.
 
 Then tell the user:
 
-- Setup is done. Restart the Claude Code session so the new CLAUDE.md, rules, skills and hook load.
+- Setup is done and committed on the integration branch, not pushed. Restart the Claude Code session so the new CLAUDE.md, rules, skills and hook load.
 - What they must do: the tools you could not install, the `/plugin ...` lines, running the memory-symlink script if you copied it.
 - Which of the project's own files you kept instead of the kit's.
 - Where you made a judgment call a person should look at (the "Design constraints" section, the CI line, a slot you wrote yourself in the no-sheet case).
