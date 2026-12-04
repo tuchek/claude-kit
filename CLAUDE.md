@@ -11,7 +11,7 @@ A portable Claude Code setup, not an app. `template/` is a stack-neutral core (a
 - **Genericizing**: project values copied from a live repo become tokens or `[kit: ...]` markers, with no project refs, ids, URLs, people's names, PR numbers or dated incident notes. CLI commands are copied exactly from their source, never rewritten from memory. New text has no em dashes, and skills use `user-invocable`.
 
 ## How to build and test
-`tools/check.sh` is the whole check and needs `jq`. Run it before every commit; it prints "all checks passed".
+`tools/check.sh` checks the contract and needs `jq`. Run it before every commit; it prints "all checks passed". It cannot tell whether an installer can follow the text: after a change to SETUP.md's steps or to how a sheet is applied, run a cold install, a fresh agent that gets only SETUP.md and a scratch repo and reports every place it had to guess.
 
 ## How to work
 Follow the global workflow in `~/.claude/CLAUDE.md`. Project-specific additions:
