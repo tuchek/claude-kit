@@ -101,7 +101,7 @@ Then read every chosen sheet in full (in the sibling-repo case, only that one se
 
 **Other facts to detect:**
 
-- **Build / test / lint commands**: as the sheet's `## Commands` says, checked against the project's manifest, scripts or CI config. They go into `{{BUILD_CMD}}`, `{{TEST_CMD}}` and `{{LINT_CMD}}`.
+- **Build / test / lint commands**: as the sheet's `## Commands` says, checked against the project's manifest, scripts or CI config. They go into `{{BUILD_CMD}}`, `{{TEST_CMD}}` and `{{LINT_CMD}}`. Running one to check it may leave build output behind (`.build/`, `.next/`): delete it afterwards unless `.gitignore` covers it.
 - **Default/integration branch**: `git branch -a`. Is there a `development` branch, or is `main` the only one? The workflows assume feature branches merge to an integration branch that periodically promotes to `main`. If only `main` exists, ask whether to create `development`. If the answer is no, `{{DEFAULT_BRANCH}}` is `main` and the project gets no `release` skill (step 3a). The install is committed on the integration branch, so check it out before you write anything: `git checkout development`, or `git checkout -b development` when the user asked for a new one.
 - **Workspace shape**: single repo, or a multi-repo workspace with siblings (backend, web, android)?
 - **Memory in the repo**: is there a `memory/` folder at the root? It decides whether step 2 copies the memory-symlink script and how step 5 resolves one marker in `/open-pr`.
@@ -302,7 +302,7 @@ Supabase's own two skills (`supabase` and `supabase-postgres-best-practices`) ar
 npx skills add supabase/agent-skills -s '*' -a claude-code -y
 ```
 
-It writes them into `.claude/skills/` and records them in `skills-lock.json`. They are installed per machine, not committed: the backend sheet's `claude.pre-plan` body says how to keep the copies out of git.
+It writes them into `.claude/skills/` and records them in `skills-lock.json`. They are installed per machine, not committed: the backend sheet gives the lines that keep the copies out of git (in its `claude.pre-plan` body, and in `## Client repos` for a client repo).
 
 gstack (browser-automation tooling, 41 MB) is not vendored. If the user wants it, copy `.agents/skills/gstack/` from a live project that has it and symlink it the same way.
 
@@ -318,7 +318,7 @@ Run each check; every one must come out as stated.
    find -L .claude/skills -type l
    ```
 
-2. No token, no marker, no stray `none` left. Expect no output from any of the three:
+2. No token, no marker, no stray `none` left. Expect no output from any of the three (the exit status says nothing, because a listed file may not exist):
 
    ```bash
    /usr/bin/grep -rnE --exclude-dir=worktrees '\{\{[A-Z][A-Z0-9_]*\}\}' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null
@@ -328,7 +328,7 @@ Run each check; every one must come out as stated.
 
 3. The JSON parses (list only the files that exist): `jq empty .claude/settings.json .mcp.json`
 
-4. The hook works (skip this when step 3b installed no hook). First confirm the tools it calls are installed (`command -v <tool>`, from the sheet's After setup), because a hook whose tool is missing exits 0 and the test would pass for the wrong reason. If a tool is missing and you may not install it, skip this check and say in your report that the hook is untested. Then pipe a payload into the hook from the project root, with a source file the hook acts on (read its `case` patterns; a hook given a file it ignores exits 0 whatever it does). In a repo with no source file yet, use the scratch file the sheet's After setup describes:
+4. The hook works (skip this when step 3b installed no hook). First confirm the tools it calls are installed (`command -v <tool>`, from the sheet's After setup), because a hook whose tool is missing exits 0 and the test would pass for the wrong reason. If a tool is missing and you may not install it, skip this check and say in your report that the hook is untested. Then pipe a payload into the hook from the project root, with a source file the hook acts on (read its `case` patterns; a hook given a file it ignores exits 0 whatever it does). In a repo with no source file yet, write a small scratch file of the right type (the sheet's After setup gives one where it has a smoke test) and delete it afterwards:
 
    ```bash
    printf '{"tool_input":{"file_path":"%s"}}' "$PWD/<a source file the hook acts on>" | CLAUDE_PROJECT_DIR="$PWD" sh -c "$(jq -r '.hooks.PostToolUse[0].hooks[0].command' .claude/settings.json)"; echo $?
@@ -336,14 +336,14 @@ Run each check; every one must come out as stated.
 
    It prints `0` for a clean file and `2`, with the violations on stderr, for one that breaks a lint rule. For the second hook of a two-sheet install use `hooks[1]` and a file of that stack. If the project had a `settings.json` before, `PostToolUse[0]` may not be the kit's matcher: look at `jq '.hooks.PostToolUse' .claude/settings.json`. The formatter rewrites the file in place; if `git diff` shows the test file changed and you do not want that reformatting in your commit, `git checkout -- <file>`. To see a `2`, copy a source file to a new name in the same folder, break it, run the command on the copy, then delete the copy.
 
-5. Read `CLAUDE.md` and `.claude/skills/open-pr/SKILL.md` once, top to bottom. `/open-pr` should run steps 1 to 11, missing only a step you deleted on purpose, with no dangling lead-in and no mention of a backend, a localization step or a `release` skill the project lacks. Look for the damage a deletion leaves: two lines joined into one, a heading with no blank line above it, two commands on one line of a code block (in a project that has `/release`, read its step 2 for that).
+5. Read `CLAUDE.md` and `.claude/skills/open-pr/SKILL.md` once, top to bottom. `/open-pr` should run steps 1 to 11, missing only a step you deleted on purpose, with no dangling lead-in and no step that needs a backend, a localization check or a `release` skill the project lacks (the opening line may say that a step was dropped). Look for the damage a deletion leaves: two lines joined into one, a heading with no blank line above it, two commands on one line of a code block (in a project that has `/release`, read its step 2 for that).
 
 Commit what the install wrote as `chore: add claude setup from claude-kit`, on the integration branch you checked out in step 1. Do not push: that is the user's call. Stage it by path (`git status --short` shows what the setup added) and leave the project's unrelated changes out. If the project's `.gitignore` covers `.claude/` or `CLAUDE.md`, the project keeps them local on purpose: `git add` will skip them, so do not force-add; say so in your report.
 
 Then tell the user:
 
 - Setup is done and committed on the integration branch, not pushed. Restart the Claude Code session so the new CLAUDE.md, rules, skills and hook load.
-- What they must do: the tools you could not install, the `/plugin ...` lines, running the memory-symlink script if you copied it.
+- What they must do: the tools you could not install, the `/plugin ...` lines, the environment variables `.mcp.json` reads (`SUPABASE_ACCESS_TOKEN`, `GITHUB_PERSONAL_ACCESS_TOKEN`), running the memory-symlink script if you copied it.
 - Which of the project's own files you kept instead of the kit's.
 - Where you made a judgment call a person should look at (the "Design constraints" section, the CI line, a slot you wrote yourself in the no-sheet case).
 
