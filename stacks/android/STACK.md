@@ -19,7 +19,7 @@ Flavors:
 |---|---|---|
 | Standard app | one app module, no `productFlavors { }` | the defaults in Commands apply as written |
 | Product flavors | `productFlavors { }` in the app module's build file | task names carry the flavor (`assembleDemoDebug`): take the real names from `./gradlew tasks --all` and rewrite the build, test and test-commands lines |
-| Other module name | the app module is not `app` | replace `app/` in every path this sheet names (lint report, bundle folder, source folders) |
+| Other module name | the app module is not `app` | replace `app/` in every path this sheet and its two rule files name (lint report, bundle folder, source folders, `strings.xml`) |
 | Compose UI | `androidx.compose` dependencies in the app module's build file or `gradle/libs.versions.toml` | install `rules/compose-ui.md`; an empty repo gets it too, since the pre-plan skills assume Compose |
 
 A repo that also holds `supabase/` matches the backend sheet as well: apply both.
@@ -89,7 +89,7 @@ None for this stack: no Android MCP server is verified for this sheet. The core 
   ktlint_function_naming_ignore_when_annotated_with = Composable
   ```
 
-  [kit: `ktlint_code_style = android_studio` under `[*.{kt,kts}]` is the alternative to ktlint's default code style. Add it only when the existing code is formatted that way; an empty repo keeps the default.]
+  `ktlint_code_style = android_studio` under `[*.{kt,kts}]` is the alternative to ktlint's default code style: add it only when the existing code is formatted that way. An empty repo keeps the default.
 - **SDK in a fresh worktree**: Gradle needs the Android SDK, found through `ANDROID_HOME` (`ANDROID_SDK_ROOT` is deprecated). `local.properties` is ignored by git, so a fresh worktree has none: set `ANDROID_HOME` or copy that file from the main checkout before the first Gradle command there.
 - **Pre-plan skills**: after the Android skills plugin is installed and the session restarted, confirm each `android-skills:<name>` in `claude.pre-plan` against the session's skill list. Names were read from each skill's frontmatter in github.com/android/skills (Apache-2.0) on 2026-12-04; correct or drop a row that does not match.
 - **Hook, as tested with ktlint 1.8.0 (Homebrew) on 2026-12-04**: `ktlint -F <absolute path>` rewrites the file in place and exits 0 when nothing is left, exits 1 when a violation cannot be corrected and prints it on stdout with "(cannot be auto-corrected)"; it reads the `.editorconfig` above the file whatever the working directory; `--relative` prints paths relative to the working directory; `.kts` files take the same command; one call takes about half a second. The formatter restructures code, not only whitespace: a block body holding one `return` became an expression body. Without `ktlint` on `PATH` the hook exits 0.
@@ -98,6 +98,8 @@ None for this stack: no Android MCP server is verified for this sheet. The core 
 ## Slots
 
 `open-pr.localization` is `none` because Android Lint's `MissingTranslation` check, which `./gradlew lintDebug` runs in step 2, covers a string missing from a `values-<qualifier>/` folder. The installer deletes step 5 and names the drop in `/open-pr`'s opening line.
+
+`claude.pre-plan` holds two alternatives, each under a bold label line (`**With the plugin**`, `**Without the plugin**`): keep the text under the one that fits this machine, and drop the other text and both label lines.
 
 ### claude.pre-plan
 
@@ -121,7 +123,7 @@ Invoke the single most relevant skill before planning, and a second only if the 
 | R8 keep rules and app size | `android-skills:r8-analyzer` |
 | Upgrading or migrating to Android Gradle Plugin 9 (not Kotlin Multiplatform) | `android-skills:agp-9-upgrade` |
 
-[kit: delete the rows for areas this project will never touch, such as camera work in an app with no camera.]
+[kit: delete the rows for areas this project will never touch, such as camera work in an app with no camera, and add a row for any other plugin skill the project needs: the plugin also covers Wear, TV, cars, widgets, identity, profiling and on-device AI.]
 
 Install once per machine, in Claude Code: `/plugin marketplace add android/skills`, then `/plugin install android-skills@android-skills`, and restart the session.
 
@@ -135,7 +137,7 @@ No skill plugin is installed for this project, so the table holds one row:
 
 ### claude.conventions
 
-- **Build entry point**: the Gradle wrapper, `./gradlew`, at the repo root. Task names carry the product flavor (`assembleDemoDebug`). [kit: list this project's product flavors and build types from the app module's build file, or write "no flavors"; take real task names from `./gradlew tasks --all`]
+- **Build entry point**: the Gradle wrapper, `./gradlew`, at the repo root. [kit: write "No product flavors: the task names are the plain ones (`assembleDebug`, `testDebugUnitTest`)", or list this project's product flavors and build types from the app module's build file and say that task names carry the flavor (`assembleDemoDebug`), with the real names from `./gradlew tasks --all`]
 - **Modules**: [kit: list the Gradle modules from the `include` lines in `settings.gradle` or `settings.gradle.kts` and name the root package; for an empty repo write "single module `app`"]
 - **SDK levels**: [kit: write `minSdk`, `compileSdk` and `targetSdk` from `android { defaultConfig { } }` in the app module's build file or the version catalog; for an empty repo write "not chosen yet"]
 - **Dependency injection**: [kit: name the library, or "none", from `gradle/libs.versions.toml` and the build files; "not chosen yet" for an empty repo]
@@ -219,6 +221,8 @@ There are no auditor agents for Android yet, so 6c launches nothing in the backg
 ### release.audit
 
 Run `/code-review high` and `/security-review` over the whole release diff, `git diff main...{{DEFAULT_BRANCH}}`. There are no Android auditor agents yet.
+
+[kit: keep this paragraph only when the Android skills plugin is installed, otherwise delete it] **Play policy**: before a build goes to a Play track, invoke `android-skills:play-policy-insights`, the plugin's audit of the code against Google Play policy (permissions and API hygiene, accounts and identity, data safety and privacy). Fix what it finds on `{{DEFAULT_BRANCH}}` before step 6, so the fixes land in the tagged build.
 
 ### release.distribution
 
