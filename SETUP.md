@@ -63,7 +63,7 @@ The 14 slots:
 | `release.audit` | `/release` step 4 | the full audit suite |
 | `release.distribution` | `/release` step 8 | the distribution checklist |
 
-A slot body may itself hold `{{TOKEN}}`s and `[kit: ...]` judgment markers; resolve them in steps 4 and 5 like any others. Indented bodies (`open-pr.verification`, `release.version`) are copied with their indentation; if one arrives unindented, indent it so it nests where the table says. Delete the blank line between the core's bullet and the marker so the lines stay attached to it. A `none` can leave a lead-in sentence dangling, such as step 9's "For this stack:": drop the lead-in.
+A slot body may itself hold `{{TOKEN}}`s and `[kit: ...]` judgment markers; resolve them in steps 4 and 5 like any others. Indented bodies (`open-pr.verification`, `release.version`) are copied with their indentation; if one arrives unindented, indent it so it nests where the table says. For `release.version`, delete the blank line between the core's bullet and the marker so the lines stay attached to the bullet. A `none` can leave a lead-in sentence dangling, such as step 9's "For this stack:": drop the lead-in. A step left with only its heading is deleted and the other steps keep their numbers. If `claude.pre-plan` is `none`, write "None apply; verify APIs with the `docs` agent." under its heading, so the section is never empty.
 
 ## 0. Preconditions
 
@@ -147,11 +147,11 @@ With two sheets, do every part of this step for the app sheet first, then for th
 
 Copy each row of the sheet's `## Files` table whose "When" holds for this project. The Source is relative to the sheet's folder (`stacks/<stack>/`); the Destination is relative to the project root and already uses `.claude/` where the source says `dot-claude/`. Copy a folder as `cp -Rn "$KIT/stacks/<stack>/dot-claude/rules/." .claude/rules/` after a `mkdir -p`. The one file never copied plain is `settings.json` (step 3b).
 
-A sheet can say to skip a core file: the `release` skill (for a repo whose PRs target the default branch) or `.claude/test-commands` (for a stack with no test suite). The skip condition is a fact about the project, so check it against the project. When it holds, do not install that file; if it is already copied, delete it. For `release`, also delete the "Release Workflow" section of `CLAUDE.md`. For `test-commands`, also delete the sentence about the `tests` agent in the "How to test" section of `CLAUDE.md`, and follow the sheet's `## Commands` for what that section holds. With two sheets, skip a file only when no sheet needs it. Skip `release` also when `{{DEFAULT_BRANCH}}` is `main`.
+A sheet can say to skip a core file: the `release` skill (for a repo whose PRs target the default branch) or `.claude/test-commands` (for a stack with no test suite). The skip condition is a fact about the project, so check it against the project. When it holds, delete the file step 2 copied (`.claude/skills/release/` or `.claude/test-commands`). For `release`, also delete the "Release Workflow" section of `CLAUDE.md`. For `test-commands`, also delete the sentence about the `tests` agent in the "How to test" section of `CLAUDE.md`, and follow the sheet's `## Commands` for what that section holds. With two sheets, skip a file only when no sheet needs it. Skip `release` also when `{{DEFAULT_BRANCH}}` is `main`.
 
 ### 3b. The hook
 
-Merge the sheet's `dot-claude/settings.json` into the project's `.claude/settings.json`. This one command does it for a project with no settings file, for one that has other settings, and for the second sheet of a two-sheet install; run it once per sheet:
+Merge the sheet's `dot-claude/settings.json` into the project's `.claude/settings.json`. If the sheet's Files table gives no hook for this project (its "When" does not hold), skip this part. This one command does it for a project with no settings file, for one that has other settings, and for the second sheet of a two-sheet install; run it once per sheet, with `<stack>` replaced by the sheet's folder name:
 
 ```bash
 [ -f .claude/settings.json ] || echo '{}' > .claude/settings.json
@@ -167,7 +167,7 @@ The result keeps one `Edit|Write|MultiEdit` matcher whose `hooks` array holds bo
 
 ### 3c. Test commands and MCP
 
-- **`.claude/test-commands`**: replace its last line, the `[kit: ...]` marker, with the sheet's `## Test commands` lines, one command per line. Each runs exactly as written, so they hold no placeholder you have not filled. For each runner that takes a test filter, a line with a single `<filter>` placeholder is allowed; it takes one test name, suite or path and nothing else. With two sheets, the app's lines come first. If the file is being skipped (3a), do nothing.
+- **`.claude/test-commands`**: replace its last line, the `[kit: ...]` marker, with the sheet's `## Test commands` lines, one command per line. Each runs exactly as written, so they hold no placeholder you have not filled. For each runner that takes a test filter, a line with a single `<filter>` placeholder is allowed; it takes one test name, suite or path and nothing else. With two sheets, the app's lines come first. In a project that already had the file (step 2), append the sheet's lines instead and leave its other lines alone. If the file is being skipped (3a), do nothing.
 - **`.mcp.json`**: follow the sheet's `## MCP`. With no instruction, keep `github`, and keep `supabase` only if the project uses Supabase (`{{SUPABASE_PROJECT_REF}}` is then filled in step 4); otherwise delete the entry. Add the entries the sheet gives. In a project that already had a `.mcp.json`, add the entries to its `mcpServers` and touch nothing else.
 
 ### 3d. Slots
@@ -267,10 +267,10 @@ The packs are the vendored skill sets in `packs/`. The sheet's `claude.pre-plan`
 A pack skill is installed as `.agents/skills/<name>/` (the cross-agent convention, so Cursor and Codex can read it too) with a relative symlink `.claude/skills/<name>` pointing to `../../.agents/skills/<name>`. For a whole pack:
 
 ```bash
-KIT=/path/to/claude-kit
-PACK=vercel-web
+PACK=vercel-web   # or supabase-pentest
 mkdir -p .agents/skills .claude/skills
 for d in "$KIT/packs/$PACK"/*/; do
+  [ -d "$d" ] || continue
   n=$(basename "$d")
   mkdir -p ".agents/skills/$n"
   cp -R "$d." ".agents/skills/$n/"
@@ -278,7 +278,7 @@ for d in "$KIT/packs/$PACK"/*/; do
 done
 ```
 
-For a single skill, run the loop body with its name. Re-running is safe.
+For a single skill, run the loop body with its name. Re-running is safe. Afterwards `ls -l .claude/skills` should show one link per skill; if it shows none, `KIT` was wrong.
 
 Supabase's own two skills are not vendored. Install them from their source, from the project root, when the project uses Supabase:
 
@@ -312,7 +312,7 @@ Run each check; every one must come out as stated.
 
 3. The JSON parses (list only the files that exist): `jq empty .claude/settings.json .mcp.json`
 
-4. The hook works. First confirm the tools it calls are installed (`command -v <tool>`, from the sheet's After setup), because a hook whose tool is missing exits 0 and the test would pass for the wrong reason. Then pipe a payload into the hook from the project root, with a source file the hook acts on (read its `case` patterns; a hook given a file it ignores exits 0 whatever it does):
+4. The hook works (skip this when step 3b installed no hook). First confirm the tools it calls are installed (`command -v <tool>`, from the sheet's After setup), because a hook whose tool is missing exits 0 and the test would pass for the wrong reason. Then pipe a payload into the hook from the project root, with a source file the hook acts on (read its `case` patterns; a hook given a file it ignores exits 0 whatever it does):
 
    ```bash
    printf '{"tool_input":{"file_path":"%s"}}' "$PWD/<a source file the hook acts on>" | CLAUDE_PROJECT_DIR="$PWD" sh -c "$(jq -r '.hooks.PostToolUse[0].hooks[0].command' .claude/settings.json)"; echo $?
