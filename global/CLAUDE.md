@@ -42,7 +42,7 @@ Applies to code projects. A project CLAUDE.md that defines its own commit/push f
 
 ### Build
 3. **Read existing code** before modifying — understand patterns before suggesting changes
-4. **Branch off the integration branch** (`development` in the Pulse app repos, `main` in pulse-backend and pulse-android) with prefix matching work type:
+4. **Branch off the integration branch** (the branch the project CLAUDE.md's "PRs target" line names) with prefix matching work type:
    - `feature/` — new functionality
    - `fix/` — bug fixes
    - `release/` — release prep
@@ -88,7 +88,7 @@ Applies to code projects. A project CLAUDE.md that defines its own commit/push f
 
 ## Audit Matrix
 
-Auditor selection (which Axiom auditor agents run for which file types) is defined in `/open-pr` step 6b — that skill is the single source of truth. Pre-release / milestone → full suite via the `axiom:health-check` agent (see `/release`).
+Auditor selection (which auditors or reviews run for which file types) is defined in each project's `/open-pr` step 6b, the single source of truth: Axiom auditors on iOS, the project's own auditors in `.claude/agents/` on the web, `/code-review` and `/security-review` for a backend and on Android. Pre-release or milestone: the full suite that `/release` step 4 names.
 
 **Always verify audit findings before implementing** — automated audits produce false positives.
 
