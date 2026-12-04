@@ -18,6 +18,8 @@ A React app without `next` (Vite, for one) takes `react-next` with three excepti
 
 A `package.json` with none of these dependencies and no HTML pages (tooling scripts beside a backend, for one) is not a web project.
 
+Ask the user, in SETUP's one message: the host that serves the site and the production URL. They fill the PR-check line in `/open-pr` step 9 and the `/release` checklist. When neither is known yet, SETUP's step 5 says how to write that down as open.
+
 Supabase add-on: `@supabase/ssr` or `@supabase/supabase-js` in the dependencies. It adds `rules/supabase.md`, `supabase-security-auditor`, the Supabase rows and lines marked in the slots below, and the `supabase` MCP server. When the Supabase project lives in a sibling repo, the backend sheet's `## Client repos` section adds its two pre-plan rows and the backend-check paths.
 
 ## Commands
@@ -127,7 +129,7 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
   printf '{"tool_input":{"file_path":"%s"}}' "$PWD/<that file>" | CLAUDE_PROJECT_DIR="$PWD" sh -c "$(jq -r '.hooks.PostToolUse[0].hooks[0].command' .claude/settings.json)"; echo "exit $?"
   ```
 
-  It formats the file in place, which changes nothing in a clean one, and must print `exit 0`. `exit 2` with ESLint's output means the lint config is not ready for that file type, or the file has a violation: fix the config first. Then run it on a copy of that file with a lint violation added (SETUP's verify step shows how): it must print `exit 2`. `exit 0` there means the hook never reached ESLint: check that both `case` patterns in `.claude/settings.json` hold bare pipes.
+  It formats the file in place, which changes nothing in a clean one, and must print `exit 0`. `exit 2` with ESLint's output means the lint config is not ready for that file type, or the file has a violation: fix the config first. Then run it on a copy of that file with a lint violation added (SETUP's verify step shows how): it must print `exit 2`. `exit 0` there means the hook never reached ESLint: check that both `case` patterns in `.claude/settings.json` hold bare pipes, and that the ESLint config covers that file type (an empty config lints nothing and warns about nothing).
 - **Static**: everything in the repo is public unless the host's ignore file hides it, and the kit adds files a site must not serve: `CLAUDE.md`, `CHANGELOG.md`, `.claude/`, `.agents/`, `agent_docs/`, `.mcp.json`, `scripts/` and a repo-root TODO. List each one in the ignore file (`.assetsignore` on Cloudflare Workers static assets, which also lists `.claude`, `.agents`, `CLAUDE.md`, `CHANGELOG.md` and `agent_docs` in the site this sheet came from).
 - **Optional Next.js set** (react-next): pulse-web's wider pre-plan set comes from `laguagu/claude-code-nextjs-skills` through the skills CLI: `npx skills add laguagu/claude-code-nextjs-skills`. It writes `skills-lock.json` (the source record for reinstalling on a new machine), `.agents/skills/` and symlinks in `.claude/skills/`. If the user wants it, add a row to the pre-plan table for each skill they keep: `next-best-practices` (any Next.js code: components, routing, data fetching, caching, metadata; the default for App Router code), `frontend-design` (building new UI), `nextjs-seo` (metadata, sitemaps, robots, structured data), `supabase-postgres-best-practices` (Postgres query, schema and RLS design), `go` (browser smoke test after UI changes), `chrome-devtools` (live browser debugging).
 
@@ -282,7 +284,7 @@ Everything here is gated: a small diff skips it all.
 - **`/code-review`** only when the user asks for it. In a past project it used up the usage limit before reporting, so it is never part of the default run.
 **react-next**:
 - **UI files**: when the diff touches `*.tsx` or `*.css`, also invoke `web-design-guidelines` on those changed files.
-- **Auditors**: take at most 3 per PR. Walk this table against the changed files and keep the first 3 matches in the priority order security, correctness, accessibility, performance. Step 6c launches them. [kit: adjust the paths in the table to this project's layout, and delete the first row without Supabase]
+- **Auditors**: take at most 3 per PR. Walk this table against the changed files and keep the first 3 matches in the priority order security, correctness, accessibility, performance. Step 6c launches them. [kit: adjust the paths in the table to this project's layout; without Supabase delete the first row and the word "security" from the order]
 
 | Changed files match | Auditor |
 |---|---|
