@@ -42,6 +42,7 @@ From the kit checkout into the project root:
 | `template/.agents/skills/` | `./.agents/skills/` | Only the packs this project needs (see step 5) |
 | `template/agent_docs/` | `./agent_docs/` | Skeleton: empty modules/ |
 | `template/scripts/translate.py` | `./scripts/translate.py` | iOS localized apps only |
+| `template/scripts/setup-memory-symlink.sh` | `./scripts/setup-memory-symlink.sh` | Projects that keep Claude memory in the repo (`memory/`); run it once per machine by its absolute path |
 | `template/.mcp.json` | `./.mcp.json` | Delete server entries that don't apply |
 
 Also create if missing:
@@ -60,7 +61,7 @@ grep -rln "{{" .claude/ .mcp.json CLAUDE.md agent_docs/ scripts/ 2>/dev/null
 |---|---|---|
 | `{{PROJECT_NAME}}` | Product/app name | user / repo name |
 | `{{DEFAULT_BRANCH}}` | Integration branch PRs target (e.g. `development`) | step 1 |
-| `{{TODO_PATH}}` | Shared TODO path (e.g. `../TODO.md` or `TODO.md`) | step 1 |
+| `{{TODO_PATH}}` | Shared TODO path relative to the repo root (e.g. `../TODO.md` or `TODO.md`) | step 1 |
 | `{{TODO_SECTION}}` | This project's `##` section in the TODO (e.g. `iOS`) | step 1 |
 | `{{BACKEND_REPO}}` | Companion backend repo path | step 1 (or delete the sections using it) |
 | `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md; `{{TEST_CMD}}` also fills `.claude/test-commands` | step 1 detection |
@@ -133,7 +134,7 @@ Workflow skills live in `~/.claude/skills`: edit them there and snapshot into `g
    - `claude plugin marketplace add alirezarezvani/claude-skills` (claude-code-skills)
    - Then in Claude Code: `/plugin install axiom@axiom-marketplace`, `/plugin install ponytail@ponytail`
 4. **Touch Bar hooks are optional**: the SessionStart launch hook opens `~/Applications/ClaudeTouchBar.app` (built from `~/Desktop/Repos/ClaudeTouchBar`), and the Notification hook, `statusLine` and `subagentStatusLine` run scripts inside its bundle. On machines without the app, remove those two hook entries and both status lines from `settings.json`, and keep `session-start-scan.sh`.
-5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. Pulse-iOS keeps its memory in the repo (`memory/`) and links the harness dir to it with `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning.
+5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. The Pulse repos keep their memory in the repo (`memory/`) and link the harness dir to it with the template's `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning. Running it again is safe: it keeps a correct link, replaces a link to another folder, and backs up a real folder under a dated name.
 6. No effort alias: `settings.json` persists `high` per model (`modelSettings`), and `--effort` or `CLAUDE_CODE_EFFORT_LEVEL` would override it, the env var even over agent `effort` fields. Leave `~/.zshrc` without one.
 7. `second-opinion` runs on Fable, so its first request on a new machine may show the usage-credits consent prompt.
 
