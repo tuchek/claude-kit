@@ -13,7 +13,8 @@ Source: Pulse-iOS, December 2026 (the template as it stood before the stack shee
 | `Package.swift` beside an `.xcodeproj` | dual runner: `swift test` is the primary suite, the Xcode suite is the simulator fallback |
 | `import SpriteKit` or an `SKScene` subclass in the sources | SpriteKit game: drop `rules/viewmodels.md` and `rules/services.md`, and add `axiom:spritekit-auditor` to the `open-pr.reviews` table |
 | a `.xcstrings` String Catalog | localized app: keep the `translate` skill, `scripts/translate.py` and the localization step |
-| a `supabase/` folder, or a sibling Supabase backend repo | also apply the backend sheet, app sheet first |
+| a `supabase/` folder in this repo | also apply the backend sheet, app sheet first |
+| a sibling Supabase backend repo | take what the backend sheet's `## Client repos` section gives (two pre-plan rows and the backend-check paths), and none of its files, hook or slots |
 
 ## Commands
 
@@ -26,7 +27,7 @@ Read the real values before writing any command. Never guess a scheme or a devic
 For an app with an Xcode project:
 
 - `{{BUILD_CMD}}`: `xcodebuild -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' build 2>&1 | tail -20`
-- `{{TEST_CMD}}`: `swift test` when a SwiftPM package sits beside the project, otherwise `xcodebuild -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' test 2>&1 | tail -20`
+- `{{TEST_CMD}}`: `swift test` when a SwiftPM package sits beside the project, otherwise `xcodebuild test -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' 2>&1 | tail -20`, the same text as its line in `.claude/test-commands`
 
 For a plain SwiftPM package: `{{BUILD_CMD}}` is `swift build` and `{{TEST_CMD}}` is `swift test`.
 
@@ -60,7 +61,7 @@ None beyond SETUP's table.
 | `dot-claude/skills/translate/` | `.claude/skills/translate/` | apps localized with a String Catalog |
 | `scripts/translate.py` | `scripts/translate.py` | with the `translate` skill |
 
-The rule files are Pulse's, kept as working examples of the shape: path-scoped, pattern-shaped lessons. Their code samples and a few lines name Pulse types (`PulseApp`, `PulseCore`, `PulseTests`, the manager count). After copying, rewrite those names to the project's, and delete any rule section the project's architecture does not have. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge.
+The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types (`PulseApp`, `PulseCore`, `PulseTests`, the manager count). After copying, rewrite those names to the project's, and delete any rule section the project's architecture does not have. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
 
 ## Test commands
 
@@ -94,6 +95,7 @@ Delete the entry when the project is built with the command line only.
 - **Smoke test**: pipe `{"tool_input":{"file_path":"<repo>/<some>.swift"}}` into the hook command with `CLAUDE_PROJECT_DIR=<repo>` set. A clean file exits 0. A file holding `let s = x as! String` exits 2 with a `force_cast` violation (checked with swiftlint on this Mac, December 2026).
 - **Axiom plugin**: the pre-plan table and the review auditors come from it. `claude plugin marketplace add CharlesWiltgen/Axiom`, then in Claude Code `/plugin install axiom@axiom-marketplace`. Without it, the pre-plan table holds the line "none: verify APIs with the `docs` agent" and `open-pr.reviews` runs `/code-review high` instead of auditors.
 - **Localization**: when the project is localized, rewrite the `translate` skill's language list, tone rules and product context (its `[kit:]` markers), and the language list inside `scripts/translate.py`.
+- **Rule frontmatter**: the five rule files carry `description:` and `globs:` keys, which Claude Code does not read (the one frontmatter key it reads in a rule is `paths:`), so every copied rule loads in every session, as these files always have. To load one only for matching files, replace `globs:` with `paths:` and check each pattern against the project's folders first: a pattern that matches nothing silences the file (`**/Tests/**/*.swift` matches no file under a `MyAppTests/` folder), and a scoped rule loads only once Claude reads a matching file.
 
 ## Slots
 
@@ -186,7 +188,7 @@ Pick at most 3 auditors. They come from the Axiom plugin; without it, run `/code
 
 [kit: adapt the file patterns to the project's naming. For a SpriteKit game, add the row `| axiom:spritekit-auditor | scene, node, physics and action code |` at the top and drop the rows for files the game does not have]
 
-**What the 6a diff-size gate does here**: it skips every auditor above (this step and their launch in 6c) and the PR body says "Auditors skipped (small diff: X files, Y lines)." It does not skip the simulator run below, which still runs when `--sim` is given. No review skill is picked on iOS, so the "run the picked review skills" line in 6c has nothing to run.
+**What the 6a diff-size gate does here**: it skips every auditor above (this step and their launch in 6c), and the PR body carries 6a's "Review skipped (small diff: X files, Y lines)." note. It does not skip the simulator run below, which still runs when `--sim` is given. No review skill is picked on iOS, so the "run the picked review skills" line in 6c has nothing to run.
 
 **Extra for 6c, `--sim`**: if the arguments contain `--sim`, also launch `axiom:simulator-tester` in the background against the changed screens, and tell the user up front that it can take up to an hour. Without `--sim`, the PR body's Verification section says "Simulator: not run" and names the UI that is therefore unverified.
 
@@ -208,7 +210,7 @@ Pick at most 3 auditors. They come from the Axiom plugin; without it, run `/code
 
 ### release.version
 
-  Read `MARKETING_VERSION` from [kit: the `project.pbxproj` inside the project's `.xcodeproj`, or the xcconfig that sets it] and confirm it with the user: that is the version being released. Versioning is semantic (`MAJOR.MINOR.PATCH`).
+  Read `MARKETING_VERSION` from [kit: the `project.pbxproj` inside the project's `.xcodeproj`, or the xcconfig that sets it]. Versioning is semantic (`MAJOR.MINOR.PATCH`).
   Only `MARKETING_VERSION` changes at release. [kit: say how the build number is raised: `CURRENT_PROJECT_VERSION` per build by an auto-increment script, by Xcode Cloud, or by hand before each archive]
   When the user wants a different version than the one in the file, step 5 sets `MARKETING_VERSION` to it in every build configuration of the app target, with Edit.
 
@@ -222,7 +224,7 @@ Launch the `axiom:health-check` agent (orchestrates all auditors project-wide).
 
 Print this checklist for the user (manual Xcode steps, not automated):
 
-1. Open Xcode on `main`, select the Production configuration
+1. Open Xcode on `main` and select [kit: the release build configuration, `Release` unless the project defines its own]
 2. Product, Archive
 3. Distribute to App Store Connect
 4. Add internal testers, then the external beta group
