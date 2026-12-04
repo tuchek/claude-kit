@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path'); p=$(printf %s \"$CLAUDE_PROJECT_DIR\" | tr '[:upper:]' '[:lower:]'); l=$(printf %s \"$f\" | tr '[:upper:]' '[:lower:]'); case \"$l\" in \"$p\"/*) ;; *) exit 0 ;; esac; case \"$f\" in {{FORMAT_CASE}}) ;; *) exit 0 ;; esac; cd \"$CLAUDE_PROJECT_DIR\" || exit 0; [ -d node_modules/.bin ] || exit 0; node_modules/.bin/prettier --write --log-level silent \"$f\" >/dev/null 2>&1; case \"$f\" in {{LINT_CASE}}) node_modules/.bin/eslint --max-warnings 0 --no-warn-ignored \"$f\" 1>&2 || exit 2 ;; esac; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

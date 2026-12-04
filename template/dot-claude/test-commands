@@ -6,5 +6,7 @@
 # Examples:
 #   swift test --filter <filter>
 #   xcodebuild test -scheme MyApp -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:<filter>
+#   npm run test -- <filter>
+#   ./gradlew testDebugUnitTest --tests <filter>
 # A command may end with `2>&1 | tail -n N`. Keep watch and UI modes out of this file.
-{{TEST_CMD}}
+[kit: replace this line with the sheet's "Test commands" lines, one command per line; with no sheet, the project's test command and one <filter> variant per runner that takes a filter]

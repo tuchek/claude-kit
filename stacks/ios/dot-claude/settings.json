@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path'); case \"$f\" in *.swift) ;; *) exit 0 ;; esac; cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v swiftformat >/dev/null 2>&1 && swiftformat \"$f\" >/dev/null 2>&1; if command -v swiftlint >/dev/null 2>&1; then swiftlint lint --quiet --strict --force-exclude \"$f\" 1>&2 || exit 2; fi; exit 0"
+            "command": "f=$(jq -r '.tool_input.file_path'); p=$(printf %s \"$CLAUDE_PROJECT_DIR\" | tr '[:upper:]' '[:lower:]'); l=$(printf %s \"$f\" | tr '[:upper:]' '[:lower:]'); case \"$l\" in \"$p\"/*) ;; *) exit 0 ;; esac; case \"$f\" in *.swift) ;; *) exit 0 ;; esac; cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v swiftformat >/dev/null 2>&1 && swiftformat \"$f\" >/dev/null 2>&1; if command -v swiftlint >/dev/null 2>&1; then swiftlint lint --quiet --strict --force-exclude \"$f\" 1>&2 || exit 2; fi; exit 0"
           }
         ]
       }

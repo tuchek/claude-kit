@@ -65,6 +65,7 @@ grep -rln "{{" .claude/ .mcp.json CLAUDE.md agent_docs/ scripts/ 2>/dev/null
 | `{{TODO_SECTION}}` | This project's `##` section in the TODO (e.g. `iOS`) | step 1 |
 | `{{BACKEND_REPO}}` | Companion backend repo path | step 1 (or delete the sections using it) |
 | `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md; `{{TEST_CMD}}` also fills `.claude/test-commands` | step 1 detection |
+| `{{SRC_DIR}}` / `{{TEST_DIR}}` | Source and test folders the `/release` TODO gate greps (e.g. `Pulse` and `PulseTests`, `src` and `e2e`) | step 1 detection |
 | `{{SUPABASE_PROJECT_REF}}` | Supabase project ref in `.mcp.json` | user (or delete the server entry) |
 
 After replacing, `grep -rn "{{" ...` over the same paths must return nothing.
