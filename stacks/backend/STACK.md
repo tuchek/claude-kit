@@ -106,7 +106,9 @@ For an app repo whose Supabase project lives in a sibling repo at `{{BACKEND_REP
 | Supabase schema, RLS, RPCs, edge functions | `supabase` |
 | Postgres queries, indexes, RLS performance | `supabase-postgres-best-practices` |
 
-Both skills are installed per machine with `npx skills add supabase/agent-skills -s '*' -a claude-code -y`.
+Both skills are installed per machine, not committed: `npx skills add supabase/agent-skills -s '*' -a claude-code -y` writes them into `.claude/skills/` and records them in `skills-lock.json`.
+
+That sentence goes after the table. When the app repo tracks `.claude/skills/` in git, also add the three lines `.claude/skills/supabase/`, `.claude/skills/supabase-postgres-best-practices/` and `skills-lock.json` to its `.gitignore`, with the two folders named exactly: a `supabase*` pattern would also hide the pentest pack's skills.
 
 **Backend check.** Core's `/open-pr` step 1 already carries the bullet, with `supabase migration list --remote` run from `{{BACKEND_REPO}}`. Keep it, and in its marker name the paths in the app repo whose change means a schema change: the live networking or service layer, the generated database types, the files that decode backend responses.
 
@@ -121,7 +123,7 @@ For work on the Supabase side (schema, RLS, RPCs, edge functions, SQL queries) i
 | Supabase schema, RLS, RPCs, edge functions | `supabase` |
 | Postgres queries, indexes, RLS performance | `supabase-postgres-best-practices` |
 
-Both skills are installed per machine, not committed: `npx skills add supabase/agent-skills -s '*' -a claude-code -y` writes them into `.claude/skills/` and records them in `skills-lock.json`. [kit: when `.claude/skills/` is tracked in git, add `.claude/skills/supabase*` and `skills-lock.json` to `.gitignore` and write "Both are in `.gitignore`." here; otherwise delete this marker]
+Both skills are installed per machine, not committed: `npx skills add supabase/agent-skills -s '*' -a claude-code -y` writes them into `.claude/skills/` and records them in `skills-lock.json`. [kit: when `.claude/skills/` is tracked in git, add the three lines `.claude/skills/supabase/`, `.claude/skills/supabase-postgres-best-practices/` and `skills-lock.json` to `.gitignore` and write "Both are in `.gitignore`." here; otherwise delete this marker. Name the two folders exactly: a `supabase*` pattern would also hide the pentest pack's skills]
 
 ### claude.conventions
 

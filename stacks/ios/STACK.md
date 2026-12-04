@@ -61,7 +61,7 @@ None beyond SETUP's table.
 | `dot-claude/skills/translate/` | `.claude/skills/translate/` | apps localized with a String Catalog |
 | `scripts/translate.py` | `scripts/translate.py` | with the `translate` skill |
 
-The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types (`PulseApp`, `PulseCore`, `PulseTests`, the manager count) and Pulse views. After copying, do three things and no more: replace the Pulse names in the rules themselves with the project's; delete a section whose subject the project does not have (Localization without a String Catalog, mock isolation without mock services); and keep every lesson about SwiftUI, Swift Testing or concurrency as it is, even where its example names a Pulse view, because the example still shows the pattern. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
+The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types and views. After copying, do three things and no more: replace the names that begin with `Pulse` (`PulseApp`, `PulseCore`, `PulseTests`, `import Pulse`) with the project's; delete a section whose subject the project does not have (Localization without a String Catalog); and keep every other lesson as it is, even where its example names a Pulse view (`HeroHeaderView`, `CityPickerView`), because the example still shows the pattern. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
 
 ## Test commands
 
@@ -120,7 +120,7 @@ Invoke the single most relevant skill before writing a plan or code; a second on
 | Build settings, Swift language mode, test targets | `axiom:axiom-build` |
 | App Store, TestFlight | `axiom:axiom-shipping` |
 
-The `axiom:` skills come from the Axiom plugin (`/plugin install axiom@axiom-marketplace` after `claude plugin marketplace add CharlesWiltgen/Axiom`). Plugin skills are not copied into the project. [kit: with a companion Supabase backend, add the two rows from the backend sheet's `## Client repos` section to the table and its install sentence here; otherwise delete this marker]
+The `axiom:` skills come from the Axiom plugin (`/plugin install axiom@axiom-marketplace` after `claude plugin marketplace add CharlesWiltgen/Axiom`). Plugin skills are not copied into the project. [kit: with a companion Supabase backend, add the two rows from the backend sheet's `## Client repos` section to the table, and here the sentence that section gives for after the table; otherwise delete this marker]
 
 ### claude.conventions
 
