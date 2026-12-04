@@ -18,7 +18,7 @@ paths:
 - Proxy refreshes the session on every request: never skip proxy for auth-protected routes
 
 ## Migrations
-- Apply migrations with the Supabase CLI from the repo that owns them: `cd {{BACKEND_REPO}} && supabase db push` [kit: when the migrations live in this repo, write `supabase db push` and drop the `cd`]
+- Schema changes are made in the repo that owns the migrations, `{{BACKEND_REPO}}`, with its `/new-migration` skill, which applies each one with `supabase db push --remote --yes`: Supabase CLI 3 targets a local stack without `--remote` [kit: when the migrations live in this repo, the backend sheet is installed here too: write "with the `/new-migration` skill" and drop the repo name]
 - Do not use MCP plugin auth flow for migrations
 
 ## Security
