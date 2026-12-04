@@ -8,11 +8,11 @@ Source: pulse-backend, December 2026. Its CLI commands were checked against Supa
 
 Signals: `supabase/config.toml` (CLI 3.5's `supabase init` writes `supabase/config.jsonc`, and `config.json` is read too), `supabase/migrations/` or `supabase/functions/` in the repo root. Three installs use this sheet:
 
-- **Standalone**: no app manifest (`*.xcodeproj`, `Package.swift`, `package.json` with a frontend, `settings.gradle(.kts)`). Core plus this sheet. PRs target `main`: this stack has no `development` branch by default.
+- **Standalone**: no app manifest (`*.xcodeproj`, `Package.swift`, `package.json` with a frontend, `settings.gradle(.kts)`). Core plus this sheet. PRs target `main`: this stack has no `development` branch by default. The core's "Backend" section and "Backend check" bullet describe a client's companion backend, so both are deleted here.
 - **Add-on**: an app repo that holds `supabase/` itself. Apply the app sheet's slots first and this sheet's after them, and merge this hook into the app's `hooks.PostToolUse` list. Every slot body below says which files it covers and stands on its own, so it can follow the app's text in the same step. `{{DEFAULT_BRANCH}}` is the app's.
 - **Client of a sibling backend**: the app repo's Supabase project lives in another repo (`{{BACKEND_REPO}}`). Apply only `## Client repos` below, not the slots.
 
-Flavors inside an install: a repo with no `supabase/functions/` yet keeps every slot (the build, lint and deploy checks run only when a function changed); a repo that keeps no shared API contract types skips `rules/api-contracts.md`.
+Flavors inside an install: a repo with no `supabase/functions/` yet keeps every slot (the build, lint and deploy checks run only when a function changed); a repo that keeps no shared API contract types skips `rules/api-contracts.md` and drops the contracts folder wherever a slot body or command names it (the hook keeps the default folder, where it matches nothing).
 
 Ask the user only what the files cannot tell, in SETUP's one message: the Supabase project ref (for `.mcp.json`; the `ref` field of `supabase/.temp/linked-project.json` holds it once the repo is linked), the folder of the shared API contract types if there is one, and the client repos that call this backend.
 
@@ -31,7 +31,7 @@ deno fmt --check supabase/functions {{CONTRACTS_DIR}}/*.ts
 deno lint supabase/functions {{CONTRACTS_DIR}}
 ```
 
-The defaults are the same for a repo with no code yet: `/open-pr` step 3 runs the build only when something under `supabase/functions/` changed, so an empty `supabase/functions/` never reaches the command.
+The defaults are the same for a repo with no code yet: `/open-pr` step 3 runs the build only when something under `supabase/functions/` changed, so an empty `supabase/functions/` never reaches the command. The `{{CONTRACTS_DIR}}/*.ts` argument limits `deno fmt` to the type files, because it would format Markdown in that folder too; a glob that matches no file fails the command, so drop the argument while the folder holds no `.ts` file.
 
 What goes into CLAUDE.md beside each command (an add-on install puts these lines under the app's, labelled Supabase).
 
@@ -47,7 +47,7 @@ How to lint, after the commands:
 SQL and Python have no linter here.
 ````
 
-How to test, replacing the code block and the line about `.claude/test-commands`:
+How to test, replacing the code block and the sentence about the `tests` agent:
 
 ````text
 No automated suite: `deno test` finds no test modules, so there is no `.claude/test-commands` and the `tests` agent has nothing to run here. Add the file when a suite lands. A PR is verified by `supabase migration list --remote` showing no drift, the advisor gate in `/new-migration`, and calls to the changed RPCs and functions the way the clients make them (`/open-pr` step 4).
@@ -71,16 +71,16 @@ When the repo already has its own documented command for one of the three (a `de
 | `dot-claude/rules/api-contracts.md` | `.claude/rules/api-contracts.md` | the repo keeps shared API contract types in `{{CONTRACTS_DIR}}` |
 | `dot-claude/skills/new-migration/SKILL.md` | `.claude/skills/new-migration/SKILL.md` | always |
 
-What this sheet makes the installer skip from core:
+What this sheet has the installer remove after the core copy (SETUP step 3a):
 
-- **`dot-claude/test-commands`**: not copied, because there is no automated suite and the `tests` agent has nothing to run. The CLAUDE.md "How to test" text says so (see Commands). When a suite lands, see Test commands.
-- **`dot-claude/skills/release/`**: not copied, and the "Release Workflow" section of CLAUDE.md is deleted with it. PRs target the default branch and nothing is promoted or distributed, so the three `release.*` slots are `none`. When the repo does have a `development` branch (step 1 finds one, or the user wants one), install `release` and resolve its three slots by judgment instead, as for a stack with no sheet: a Supabase repo has no version file or store, so the version is the `CHANGELOG.md` heading and the tag, the audit is `/code-review high` plus `/security-review` over the whole `main...development` diff, and the distribution checklist lists the migrations to apply and the functions to deploy.
+- **`.claude/test-commands`**: removed, because there is no automated suite and the `tests` agent has nothing to run. The CLAUDE.md "How to test" text says so (see Commands). When a suite lands, see Test commands.
+- **`.claude/skills/release/`**: removed, and the "Release Workflow" section of CLAUDE.md with it. PRs target the default branch and nothing is promoted or distributed, so the three `release.*` slots are `none`. When the repo does have a `development` branch (step 1 finds one, or the user wants one), install `release` and resolve its three slots by judgment instead, as for a stack with no sheet: a Supabase repo has no version file or store, so the version is the `CHANGELOG.md` heading and the tag, the audit is `/code-review high` plus `/security-review` over the whole `main...development` diff, and the distribution checklist lists the migrations to apply and the functions to deploy.
 
 Optional pack, offered and never run by `/open-pr`: `packs/supabase-pentest/` (SETUP's packs step). The 23 skills probe the live project and one creates a test user, so install them only when the user asks for security audits.
 
 ## Test commands
 
-None by default: this sheet ships no lines and the installer does not create `.claude/test-commands`. A repo that already has a Deno suite (`deno test` finds test modules) changes three things: copy core's `test-commands` file with the lines `deno test` and `deno test --filter <filter>` (add the permission flags the suite needs, exactly as the project runs it), set `{{TEST_CMD}}` to `deno test`, and put "run `deno test` and verify all tests pass" ahead of the evidence list in the `open-pr.test` body.
+None by default: this sheet ships no lines, and the installer removes the `.claude/test-commands` the core copy made (Files). A repo that already has a Deno suite (`deno test` finds test modules) changes three things: keep core's `test-commands` file, with the lines `deno test` and `deno test --filter <filter>` (add the permission flags the suite needs, exactly as the project runs it), set `{{TEST_CMD}}` to `deno test`, and put "run `deno test` and verify all tests pass" ahead of the evidence list in the `open-pr.test` body.
 
 ## MCP
 
@@ -91,7 +91,7 @@ Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-on
 - **Tools**: `brew install deno supabase jq`. The hook needs `deno` and `jq` on PATH (it exits quietly without `deno`, so a missing install means no formatting and no lint on edit), and every command in `/open-pr` and `/new-migration` needs Supabase CLI 3.
 - **Link the project once**: `supabase login`, then `supabase link --project-ref {{SUPABASE_PROJECT_REF}}`. The `--remote` commands and `supabase functions list` use the linked project. Read the `Target:` line the CLI prints before trusting a result.
 - **CLI 3 facts the commands depend on**: it targets the local stack unless given `--remote` (`--remote` replaces `--linked`, which goes away in v4), changes a hosted project without a prompt only with `--yes`, and answers in JSON when it detects an agent (`--output-format json` pins that). It wraps every JSON result in an object: `.migrations`, `.functions`, `.results` with the key `cacheKey`. CLI 2 printed bare arrays, so the `jq` programs in `/open-pr` and `/new-migration` fail on it. It also refuses a `config.toml` that still has an `[inbucket]` section: the section is `[local_smtp]` now.
-- **Ignore the CLI's scratch folder**: `/new-migration` writes advisor snapshots to `supabase/.temp/`. `supabase init` writes a `supabase/.gitignore` that ignores `.temp`: confirm it is there.
+- **Ignore the CLI's scratch folder**: `/new-migration` writes advisor snapshots to `supabase/.temp/`. `supabase init` writes a `supabase/.gitignore` that ignores `.temp`: confirm it is there, and create it with the one line `.temp` when it is missing.
 - **Add-on in a web repo**: the web hook formats and lints every `.ts` file under the project, so it would also run Prettier and ESLint on Deno functions, at the same time as this hook runs `deno fmt` and `deno lint` on them. Add `supabase/functions/` and `{{CONTRACTS_DIR}}/` to `.prettierignore` and to ESLint's ignore list: the web hook passes `--no-warn-ignored`, so an ignored file is skipped without an error.
 - **Smoke test**: write `var x = 1` into `supabase/functions/smoke/index.ts`, pipe `{"tool_input":{"file_path":"<repo>/supabase/functions/smoke/index.ts"}}` into the hook command with `CLAUDE_PROJECT_DIR=<repo>`, and expect exit 2 with `no-var` on stderr. Delete the file afterwards.
 
@@ -121,7 +121,7 @@ For work on the Supabase side (schema, RLS, RPCs, edge functions, SQL queries) i
 | Supabase schema, RLS, RPCs, edge functions | `supabase` |
 | Postgres queries, indexes, RLS performance | `supabase-postgres-best-practices` |
 
-Both skills are installed per machine, not committed: `npx skills add supabase/agent-skills -s '*' -a claude-code -y` writes them into `.claude/skills/` and records them in `skills-lock.json`. [kit: when `.claude/skills/` is tracked in git, add `.claude/skills/supabase*` and `skills-lock.json` to `.gitignore` so the installed copies are not committed]
+Both skills are installed per machine, not committed: `npx skills add supabase/agent-skills -s '*' -a claude-code -y` writes them into `.claude/skills/` and records them in `skills-lock.json`. [kit: when `.claude/skills/` is tracked in git, add `.claude/skills/supabase*` and `skills-lock.json` to `.gitignore` and write "Both are in `.gitignore`." here; otherwise delete this marker]
 
 ### claude.conventions
 
