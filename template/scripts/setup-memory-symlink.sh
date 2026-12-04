@@ -1,14 +1,21 @@
 #!/bin/bash
 # Links the repo's memory/ folder into Claude Code's auto-memory location.
-# Run once per machine after cloning; a rerun keeps a correct link and
-# replaces one that points anywhere else:
+# Run once per machine after cloning, from the main checkout; a rerun keeps a
+# correct link and replaces one that points anywhere else:
 #   ./scripts/setup-memory-symlink.sh
 
 set -euo pipefail
 export LC_ALL=C
 
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+# Claude Code keys memory to the main checkout's real path: symlinks resolved,
+# canonical case, and the same folder for every subdirectory and worktree
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd -P)"
 MEMORY_DIR="$REPO_DIR/memory"
+
+if [ -f "$REPO_DIR/.git" ]; then
+    echo "$REPO_DIR is a worktree, which shares the main checkout's memory: run the main checkout's copy" >&2
+    exit 1
+fi
 
 if [ ! -d "$MEMORY_DIR" ]; then
     echo "No memory/ folder in $REPO_DIR, nothing to link" >&2
@@ -19,7 +26,7 @@ fi
 # Unicode normalization, which this script can't see
 case "$REPO_DIR" in
     *[![:print:]]*)
-        echo "$REPO_DIR has non-ASCII characters: link memory/ by hand" >&2
+        echo "$REPO_DIR has non-ASCII or control characters: link memory/ by hand" >&2
         exit 1
         ;;
 esac
@@ -34,7 +41,7 @@ if [ "${#PROJECT_NAME}" -gt 200 ]; then
     exit 1
 fi
 
-CLAUDE_PROJECT_DIR="$HOME/.claude/projects/$PROJECT_NAME"
+CLAUDE_PROJECT_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/$PROJECT_NAME"
 CLAUDE_MEMORY_DIR="$CLAUDE_PROJECT_DIR/memory"
 
 if [ -L "$CLAUDE_MEMORY_DIR" ]; then
