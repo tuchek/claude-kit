@@ -14,7 +14,7 @@ Run these steps in order. Stop and report if any step fails. [kit: say here what
 - Run `git branch --show-current`. If the current branch is `{{DEFAULT_BRANCH}}` or `main`, stop: never open a PR from an integration branch. Report and ask the user to branch first.
 - Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages (the `/push` grouping rules); memory files go in their own `chore: memory` commit. Do not ask.
 - Run `git log {{DEFAULT_BRANCH}}..HEAD --oneline` to see all commits that will be in this PR. If there are none, stop: nothing to PR.
-- **Backend check** [kit: delete unless there is a companion backend repo at {{BACKEND_REPO}}; name the paths in this repo whose change means a schema change, such as the live service layer or the generated database types]: if those paths changed, verify the matching migration exists in `{{BACKEND_REPO}}/supabase/migrations/` and that `supabase migration list --remote`, run from that repo, shows it applied (without `--remote`, Supabase CLI 3 reads a local stack, not the hosted project). If not, stop and report: client code must not ship ahead of the schema.
+- **Backend check** [kit: delete this bullet unless there is a companion backend repo at {{BACKEND_REPO}}]: if [kit: the paths in this repo whose change means a schema change, such as the live service layer or the generated database types] changed, verify the matching migration exists in `{{BACKEND_REPO}}/supabase/migrations/` and that `supabase migration list --remote`, run from that repo, shows it applied (without `--remote`, Supabase CLI 3 reads a local stack, not the hosted project). If not, stop and report: client code must not ship ahead of the schema.
 [kit: slot open-pr.preflight]
 
 ## 2. Lint (changed files only)
@@ -58,13 +58,13 @@ If **changed lines < 100 AND files < 5**, skip what 6b marks as gated and note i
 
 ### 6c. Run them
 
-Launch the picked auditor agents with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is a fraction of Sonnet's price with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`. They report back automatically when done; do NOT poll, sleep, or check on them.
+Launch the auditor agents 6b picked, if any, with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is a fraction of Sonnet's price with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`. They report back automatically when done; do NOT poll, sleep, or check on them.
 
-Run the picked review skills in this session while the auditors work, then draft the PR title and body (step 9) so the wait is productive.
+Run the review skills 6b picked, if any, in this session while the auditors work, then draft the PR title and body (step 9) so the wait is productive.
 
 ## 7. Fix Review Findings
 
-Wait for all background auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2) so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped. Verify every finding before acting on it: automated reviews produce false positives.
+Wait for any background auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2) so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped. Verify every finding before acting on it: automated reviews produce false positives.
 
 Commit fixes as `chore: fix review findings`, then re-run lint, build and test. If nothing ran, or nothing valid was found, this step is a no-op.
 
@@ -72,7 +72,7 @@ Commit fixes as `chore: fix review findings`, then re-run lint, build and test. 
 
 [kit: adapt the doc paths and triggers below to this project]
 
-Update the docs that describe what this PR changed, in this branch, never counts:
+Update the docs that describe what this PR changed, in this branch. Docs never carry test or PR counts:
 
 | Change | Update |
 |---|---|

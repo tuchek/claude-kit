@@ -24,7 +24,7 @@ The `tests` agent runs only the commands in `.claude/test-commands`, so keep the
 Migrations, edge functions, and data scripts live in `{{BACKEND_REPO}}` (sibling repo). Schema changes happen there first, then models are updated here.
 
 ## Design constraints
-[kit: replace with this product's non-negotiables. These three show the shape to copy:]
+[kit: replace with this product's non-negotiables, or delete the section when the project states none. These three show the shape to copy:]
 - Never assume small-scale data. Always design for production volumes.
 - Always choose server-side aggregation over client-side computation.
 - Never use "works for now" as justification for a scale shortcut.
@@ -53,7 +53,7 @@ Git operations, builds, tests, and reviews are fully autonomous in this project.
 **When work is done:** Use `/open-pr` to run the full pre-PR workflow (lint, build, test, reviews, push, create PR).
 
 ## Architecture
-Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instructions). Add one rules file per layer (views, state, services, tests) and append lessons as they emerge, as short, pattern-shaped entries.
+Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instructions). Add one rules file per layer or area of the code and append lessons as they emerge, as short, pattern-shaped entries.
 
 ## Conventions
 [kit: slot claude.conventions]
