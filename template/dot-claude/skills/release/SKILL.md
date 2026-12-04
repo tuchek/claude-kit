@@ -25,7 +25,7 @@ grep -rn "TODO(0)\|TODO(1)" {{SRC_DIR}}/ {{TEST_DIR}}/
 grep -n "P0\|TODO(0)\|TODO(1)" {{TODO_PATH}}
 ```
 
-For the shared TODO, only items in this project's section block the release. If any blocking item exists, stop and list them. The release cannot proceed until they are resolved or explicitly deferred by the user.
+For the shared TODO, only open items (`- [ ]`) in this project's section block the release: the `P0` heading itself always matches and is not one. If any blocking item exists, stop and list them. The release cannot proceed until they are resolved or explicitly deferred by the user.
 
 ## 3. Full Test Suite
 

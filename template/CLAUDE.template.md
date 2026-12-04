@@ -53,7 +53,7 @@ Git operations, builds, tests, and reviews are fully autonomous in this project.
 **When work is done:** Use `/open-pr` to run the full pre-PR workflow (lint, build, test, reviews, push, create PR).
 
 ## Architecture
-Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instructions). Add one rules file per layer or area of the code and append lessons as they emerge, as short, pattern-shaped entries.
+Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instructions). Add one rules file per layer or area of the code and append lessons as they emerge, as short, pattern-shaped entries. Module docs go in `agent_docs/modules/`, one file per area (key files, structure, data flow).
 
 ## Conventions
 [kit: slot claude.conventions]
