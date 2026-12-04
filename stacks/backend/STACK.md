@@ -84,7 +84,7 @@ None by default: this sheet ships no lines and the installer does not create `.c
 
 ## MCP
 
-Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once. The `github` entry stays as core ships it.
+Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once. The `github` entry is not this sheet's to decide: keep what the app sheet or SETUP's default leaves.
 
 ## After setup
 
@@ -99,7 +99,7 @@ Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-on
 
 For an app repo whose Supabase project lives in a sibling repo at `{{BACKEND_REPO}}`, the installer reads this section instead of the slots and adds two things to the app repo.
 
-**Pre-plan rows.** Append these two rows to the app's pre-plan table, and the install line after it. When the package also has backend work, invoke its Supabase row too, as a second skill.
+**Pre-plan rows.** Append these two rows to the app's pre-plan table, in that table's column order, and the install line after it. When the package also has backend work, invoke its Supabase row too, as a second skill.
 
 | Area | Skill |
 |------|-------|
@@ -108,9 +108,7 @@ For an app repo whose Supabase project lives in a sibling repo at `{{BACKEND_REP
 
 Both skills are installed per machine with `npx skills add supabase/agent-skills -s '*' -a claude-code -y`.
 
-**Backend check.** Core's pre-flight bullet already carries the check. Name the paths in this repo whose change means a schema change (the live networking or service layer, the generated database types, the files that decode backend responses) and write its command as `supabase migration list --remote`: without `--remote`, Supabase CLI 3 reads a local stack instead of the hosted project. The full wording:
-
-- **Backend check**: if [kit: the paths in this repo whose change means a schema change] changed, verify the matching migration exists in `{{BACKEND_REPO}}/supabase/migrations/` and that `supabase migration list --remote`, run from that repo, shows it applied. If not, stop and report: client code must not ship ahead of the schema.
+**Backend check.** Core's `/open-pr` step 1 already carries the bullet, with `supabase migration list --remote` run from `{{BACKEND_REPO}}`. Keep it, and in its marker name the paths in the app repo whose change means a schema change: the live networking or service layer, the generated database types, the files that decode backend responses.
 
 ## Slots
 

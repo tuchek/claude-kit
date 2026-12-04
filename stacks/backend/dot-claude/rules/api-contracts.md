@@ -13,6 +13,6 @@
 - JSONB columns are `Record<string, T>` or typed interfaces
 
 ## Organization
-- One file per domain (places, events, explorers, etc.)
+- One file per domain (users, orders, billing, etc.)
 - Do not create a monolithic types file
 - New domains get a new file
