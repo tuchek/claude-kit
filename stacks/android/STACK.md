@@ -129,11 +129,7 @@ Install once per machine, in Claude Code: `/plugin marketplace add android/skill
 
 **Without the plugin**
 
-No skill plugin is installed for this project, so the table holds one row:
-
-| Area | Skill |
-|------|-------|
-| Any | none: verify APIs with the `docs` agent |
+None apply; verify APIs with the `docs` agent. Google's Android skills plugin would fill this section: install it in Claude Code with `/plugin marketplace add android/skills`, then `/plugin install android-skills@android-skills`, and take the table from the Android sheet in claude-kit.
 
 ### claude.conventions
 
@@ -146,13 +142,13 @@ No skill plugin is installed for this project, so the table holds one row:
 - **Strings**: user-visible text is never a string literal in Kotlin. It lives in `app/src/main/res/values/strings.xml`, with translations in `values-<qualifier>/` folders next to it.
 - **TODO annotations**: write them as comments (`// TODO(1): ...`). In Kotlin code `TODO(...)` is the standard-library function that throws `NotImplementedError`.
 - **SDK location**: Gradle finds the Android SDK through `ANDROID_HOME` (`ANDROID_SDK_ROOT` is deprecated). `local.properties` is git-ignored, so a fresh git worktree has none: set `ANDROID_HOME` or copy the file from the main checkout before running Gradle there.
-- **Instrumented tests**: `./gradlew connectedDebugAndroidTest` runs `app/src/androidTest/` and needs a device or emulator. It has no `--tests` line in `.claude/test-commands`, and the `tests` agent runs it with a 600000 ms timeout. [kit: delete this bullet when an existing project has no instrumented tests]
+- **Instrumented tests**: `./gradlew connectedDebugAndroidTest` runs `app/src/androidTest/` and needs a device or emulator. It has no `--tests` line in `.claude/test-commands`, and the `tests` agent runs it with a 600000 ms timeout. [kit: delete this bullet when the project has code and no instrumented tests; an empty repo keeps it]
 
 ### claude.quality
 
 - **ktlint**: the `PostToolUse` hook in `.claude/settings.json` runs `ktlint -F --relative` on each `.kt` or `.kts` file written with Edit or Write inside this repo. It formats the file in place and, when a violation is left that ktlint cannot correct, exits 2 and hands it to Claude as hook feedback. It stays quiet when `ktlint` is not installed (`brew install ktlint`, which pulls in `openjdk`). The formatter restructures code, not only whitespace (a block body holding one `return` became an expression body), so re-read a file before a second Edit to it. A hook gets the edited path as JSON on stdin (`tool_input.file_path`); Claude Code sets no `$CLAUDE_FILE_PATHS`, and a hook that loops over it never runs. A changed hook applies to the running session. Bash edits (`sed`, heredocs) skip the hook, so edit Kotlin files with Edit or Write. `/open-pr` lints the changed files again without `-F`, which catches a file edited another way or a hook that stopped running
 - **Never suppress**: a violation the hook hands back is fixed in the code, never with `@Suppress("ktlint:standard:<rule-id>")`. `.editorconfig` sets `ktlint_function_naming_ignore_when_annotated_with = Composable`, without which every PascalCase `@Composable` function fails `standard:function-naming`: when that rule fires on a Composable, check that line before touching the code
-- **Android Lint**: `/open-pr` runs `./gradlew lintDebug`, which writes `app/build/reports/lint-results-debug.html`. `warningsAsErrors` and `abortOnError` in `android { lint { } }` decide what fails the task. [kit: state which of the two this project sets, from the app module's build file, or write "neither"]
+- **Android Lint**: `/open-pr` runs `./gradlew lintDebug`, which writes `app/build/reports/lint-results-debug.html`. `warningsAsErrors` and `abortOnError` in `android { lint { } }` decide what fails the task. [kit: state which of the two this project sets, from the app module's build file, or write "This project sets neither"; for an empty repo, "Neither is set yet"]
 - **detekt** [kit: keep this bullet only when the project applies the detekt plugin `io.gitlab.arturbosch.detekt`, otherwise delete it]: `/open-pr` runs `./gradlew detekt` after Android Lint. Fix the code, never suppress
 
 ### open-pr.preflight
