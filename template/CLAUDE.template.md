@@ -1,4 +1,4 @@
-# CLAUDE.md — {{PROJECT_NAME}}
+# CLAUDE.md: {{PROJECT_NAME}}
 
 ## What
 [kit: one paragraph: what the product is, who it's for, the stack, sibling repos if any.]
@@ -24,7 +24,7 @@ The `tests` agent runs only the commands in `.claude/test-commands`, so keep the
 Migrations, edge functions, and data scripts live in `{{BACKEND_REPO}}` (sibling repo). Schema changes happen there first, then models are updated here.
 
 ## Design constraints
-[kit: replace with this product's non-negotiables. Pulse's, kept as the shape to copy:]
+[kit: replace with this product's non-negotiables. These three show the shape to copy:]
 - Never assume small-scale data. Always design for production volumes.
 - Always choose server-side aggregation over client-side computation.
 - Never use "works for now" as justification for a scale shortcut.
@@ -33,7 +33,7 @@ Migrations, edge functions, and data scripts live in `{{BACKEND_REPO}}` (sibling
 Follow the global workflow in `~/.claude/CLAUDE.md`. Project-specific additions:
 - **Check sibling repos for existing implementations before planning features** [kit: multi-repo workspaces only]
 - **PRs target `{{DEFAULT_BRANCH}}`**: always use `gh pr create --base {{DEFAULT_BRANCH}}`
-- **Update project state**: CHANGELOG and doc updates ride in the PR via `/open-pr`; `/post-merge` syncs, prunes the TODO, and updates `memory/MEMORY.md`
+- **Update project state**: CHANGELOG and doc updates ride in the PR via `/open-pr`; `/post-merge` syncs, prunes the TODO, and updates the project memory
 - **TODO**: lives at `{{TODO_PATH}}`, update the `{{TODO_SECTION}}` section there
 
 ## Skills to invoke before planning

@@ -14,7 +14,7 @@ Run these steps in order. Stop and report if any step fails. [kit: say here what
 - Run `git branch --show-current`. If the current branch is `{{DEFAULT_BRANCH}}` or `main`, stop: never open a PR from an integration branch. Report and ask the user to branch first.
 - Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages (the `/push` grouping rules); memory files go in their own `chore: memory` commit. Do not ask.
 - Run `git log {{DEFAULT_BRANCH}}..HEAD --oneline` to see all commits that will be in this PR. If there are none, stop: nothing to PR.
-- **Backend check** [kit: delete unless there is a companion backend repo at {{BACKEND_REPO}}; name the paths in this repo whose change means a schema change, such as the live service layer or the generated database types]: if those paths changed, verify the matching migration exists in `{{BACKEND_REPO}}/supabase/migrations/` and that `supabase migration list` run from that repo shows it applied.
+- **Backend check** [kit: delete unless there is a companion backend repo at {{BACKEND_REPO}}; name the paths in this repo whose change means a schema change, such as the live service layer or the generated database types]: if those paths changed, verify the matching migration exists in `{{BACKEND_REPO}}/supabase/migrations/` and that `supabase migration list --remote`, run from that repo, shows it applied (without `--remote`, Supabase CLI 3 reads a local stack, not the hosted project). If not, stop and report: client code must not ship ahead of the schema.
 [kit: slot open-pr.preflight]
 
 ## 2. Lint (changed files only)

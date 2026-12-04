@@ -14,7 +14,6 @@ Promotes `{{DEFAULT_BRANCH}}` to `main` with all release gates enforced. Stop an
 - Run `git status --short`: working tree must be clean.
 - Run `git fetch && git status`: must be in sync with `origin/{{DEFAULT_BRANCH}}`.
 - Determine the target version and confirm it with the user. That is the version being released:
-
 [kit: slot release.version]
 
 ## 2. TODO Gate
