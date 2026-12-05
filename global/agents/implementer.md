@@ -23,7 +23,7 @@ The prompt names:
 - A scope in a sibling repo gets none of that repo's rules or hooks: read its `CLAUDE.md` and `.claude/rules/*.md` first, and run its format and lint commands by hand.
 - Write the tests the plan's test strategy names.
 - Commit each logical unit when it is done: plain `git commit -m "type: message"`, the conventional type matching the branch prefix, no attribution or Co-Authored-By lines.
-- Edit Swift files only with Edit or Write. The PostToolUse hook formats and lints each one and hands you any violation: fix the code, never add `swiftlint:disable`. Bash edits (`sed`, heredocs) skip the hook.
+- Edit source files only with Edit or Write. The project's PostToolUse hook formats and lints each one and hands you any violation: fix the code, never add a suppression comment (`swiftlint:disable`, `eslint-disable`, `deno-lint-ignore`, `@Suppress`). Bash edits (`sed`, heredocs) skip the hook.
 - Never push, open or edit PRs, apply migrations, touch the live database, edit the TODO, memory or the plan, or change files outside the scope.
 - A part runs in its worktree. Your shell does not keep the directory between calls, so start every git, build and test command with `cd <worktree> &&`, and resolve the plan's paths against the worktree. Never check out or merge another branch; the main session merges the parts.
 - A part owns its file list, or the regions of shared files the plan names for it: create or edit nothing else. When your part needs a change outside that, stop and report; the main session relays it or makes it after the merge.

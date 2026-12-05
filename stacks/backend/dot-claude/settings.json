@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path'); p=$(printf %s \"$CLAUDE_PROJECT_DIR\" | tr '[:upper:]' '[:lower:]'); l=$(printf %s \"$f\" | tr '[:upper:]' '[:lower:]'); case \"$l\" in \"$p\"/supabase/functions/*.ts|\"$p\"/{{CONTRACTS_DIR}}/*.ts|\"$p\"/.claude/worktrees/*/supabase/functions/*.ts|\"$p\"/.claude/worktrees/*/{{CONTRACTS_DIR}}/*.ts) ;; *) exit 0 ;; esac; cd \"$CLAUDE_PROJECT_DIR\" || exit 0; command -v deno >/dev/null 2>&1 || exit 0; deno fmt --quiet \"$f\" >/dev/null 2>&1; NO_COLOR=1 deno lint \"$f\" 1>&2 || exit 2; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

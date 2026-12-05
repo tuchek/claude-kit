@@ -1,0 +1,13 @@
+# Approved test commands for the `tests` agent, one per line, run exactly as written.
+# ~/.claude/hooks/tests-guard.sh blocks every other Bash command, so no extra arguments are allowed.
+# A line may hold one <filter> placeholder. It takes one argument: a test name, suite or path,
+# bare ([A-Za-z0-9_./:@,+-]) or in single quotes (a pattern with * needs them), not starting
+# with - and not containing =.
+# Examples:
+#   swift test --filter <filter>
+#   xcodebuild test -scheme MyApp -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:<filter>
+#   npm run test -- <filter>
+#   ./gradlew testDebugUnitTest --tests <filter>
+# A command may end with `2>&1 | tail -n N`. Keep watch and UI modes out of this file.
+# A # after whitespace starts a comment, on a line of its own or after a command.
+[kit: replace this line with the sheet's "Test commands" lines, one command per line; with no sheet, the project's test command and one <filter> variant per runner that takes a filter]

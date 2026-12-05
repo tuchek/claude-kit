@@ -21,7 +21,7 @@ Every run plans and waits for the user's approval before any code is written. A 
 This skill is user-level and runs in any project. Read these from the project `CLAUDE.md` before acting:
 
 - **Integration branch**: the branch in "PRs target `<branch>`". If absent: `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`).
-- **Pre-plan skills**: the "Skills to invoke before planning" list (Axiom routers for iOS, web skills for Next.js).
+- **Pre-plan skills**: the "Skills to invoke before planning" list (Axiom routers for iOS, web skills for Next.js, the Android skills plugin).
 - **Backend repo**: the sibling repo named under "Backend", if any.
 - **Architecture doc**: the module doc named under "Architecture", if any.
 
@@ -68,7 +68,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
   - **Parallel parts**, for work that separates cleanly by layer (data: models, services and their tests; UI: ViewModels, views and their tests) or by surface (one part per screen, page section or flow). In the Swift repos a part costs about 6 to 7 minutes of fixed work (orient, a cold build of about 3 minutes in its fresh worktree, test, report; the parts pay the cold build at the same time), the skeleton about 3 and the merge about 2, so split from about 10 files in two or more layers or surfaces. Elsewhere, split when each part is clearly worth more than its cold start
   - **Stages**, for work where one piece builds on another (a foundation, then the pages that use it) or that is too large for one run. They run one after another on the feature branch, each a fresh implementer, so no agent carries the whole job in its context
   - **Contract**: what every part builds against, written out: model fields, protocol methods, the ViewModel's published surface, the mock service; on the web, the shared tokens, class names, element ids and function names
-  - **Per part**: a name, its implementer line, the files it owns and the tests it writes. Every file belongs to exactly one part. A file two parts would touch (Package.swift, AppContainer, AppEnvironmentModifier, SampleData, the mock service) belongs to the skeleton, or to you after the merge. Where a repo keeps everything in a few files (a one-page site's `index.html`, `style.css` and `main.js`), a part owns named regions of them instead, and the lines that wire the parts together (init calls, imports, nav entries) are yours after the merge
+  - **Per part**: a name, its implementer line, the files it owns and the tests it writes. Every file belongs to exactly one part. A file two parts would touch (Package.swift, AppContainer, AppEnvironmentModifier, SampleData, the mock service; elsewhere `package.json` with its lockfile, the route or navigation registry, Gradle's version catalog, `AndroidManifest.xml`) belongs to the skeleton, or to you after the merge. Where a repo keeps everything in a few files (a one-page site's `index.html`, `style.css` and `main.js`), a part owns named regions of them instead, and the lines that wire the parts together (init calls, imports, nav entries) are yours after the merge
 - **If backend work was identified in step 1**, the plan must include a "Backend" section covering:
   - Migrations: table schema, columns, constraints, indexes
   - RLS policies: who can read/write what
@@ -84,13 +84,13 @@ After approval, start immediately: no model check, no question. The implementers
 
 1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`).
 2. **Without parallel parts**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Pass the line's effort as the Agent tool's `effort` on every launch, and `model: "opus"` when the line says Opus. Stages launch one at a time, each a new `implementer` with its own line, once the stage before it has reported and you have looked over its commits.
-3. **With parallel parts**: when the parts build against each other's code, first write the skeleton yourself from the plan's Contract. In Swift that is every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated and `swift build` green, in one commit `feat: skeleton for <feature>`. Parts that share only names, like the sections of one page, need no skeleton. Then give each part a tree and a branch off the feature branch:
+3. **With parallel parts**: when the parts build against each other's code, first write the skeleton yourself from the plan's Contract. In Swift that is every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated and `swift build` green, in one commit `feat: skeleton for <feature>`. In Kotlin or TypeScript the same: stubs that compile (`TODO("skeleton")`, `throw new Error("skeleton")`) and a green `assembleDebug` or `tsc --noEmit`. Parts that share only names, like the sections of one page, need no skeleton. Then give each part a tree and a branch off the feature branch:
 
    ```bash
    git worktree add .claude/worktrees/wt-<part> -b <feature-branch>-<part> <feature-branch>
    ```
 
-   `.claude/worktrees/` is excluded through `.git/info/exclude`. A tree left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). Make the trees this way rather than with the Agent tool's `isolation: "worktree"`: that tree starts from the remote default branch, not from your feature branch and its skeleton, and `/post-merge` removes trees by these names and leaves the Agent tool's own alone. The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base and its files or regions, with its own effort and model passed as in 2.
+   `.claude/worktrees/` is excluded through `.git/info/exclude`. A tree left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). Make the trees this way rather than with the Agent tool's `isolation: "worktree"`: that tree starts from the remote default branch, not from your feature branch and its skeleton, and `/post-merge` removes trees by these names and leaves the Agent tool's own alone. The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. A new tree holds only tracked files: before launching, install what the build needs in it (`npm ci`) and copy the ignored local config it reads (`.env.local`, Android's `local.properties` unless `ANDROID_HOME` is set). Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base and its files or regions, with its own effort and model passed as in 2.
 
 Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
 
@@ -99,7 +99,7 @@ Answer an implementer's open questions with `SendMessage` to the same agent; sto
 In the backend repo:
 
 1. Branch off its integration branch with the same type prefix
-2. Create migrations with its migration skill (`/new-migration` in pulse-backend), which applies them to the live database and verifies with `supabase migration list`
+2. Create migrations with its migration skill (`/new-migration`, which the kit's backend sheet installs), which applies them to the live database and verifies with `supabase migration list`
 3. Update its API contracts in the same PR
 4. `gh pr create --base <its integration branch>`
 

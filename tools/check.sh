@@ -1,0 +1,236 @@
+#!/bin/bash
+# Checks the kit's own contract. Run it before every commit: tools/check.sh
+#
+#   1. Inert names: nothing under template/, stacks/ or packs/ is named .claude or
+#      CLAUDE.md, and nothing there is a symlink. Claude Code loads those names from
+#      any subdirectory a session reads, so the kit stores them as dot-claude/ and
+#      CLAUDE.template.md and SETUP.md maps them at copy time.
+#   2. Slots: every [kit: slot <id>] marker in template/ has a "### <id>" section in
+#      every stacks/<stack>/STACK.md, and no sheet has a slot section the core lacks.
+#   3. Tokens: every {{TOKEN}} is listed in SETUP.md or in the sheet's Tokens section.
+#   4. JSON parses.
+#   5. Hooks: each stack's PostToolUse command parses and, run with stub tools, leaves
+#      foreign files alone, passes a clean file and exits 2 on a lint violation.
+#   6. Every file in a stack folder is named in its sheet.
+#   7. Shell and Python scripts parse.
+#
+# Prints one line per failure and exits 1 when anything failed.
+
+set -u
+cd "$(dirname "$0")/.." || exit 1
+
+GREP=/usr/bin/grep
+TOKEN_RE='\{\{[A-Z][A-Z0-9_]*\}\}'
+SLOT_RE='\[kit: slot [a-z][a-z.-]*\]'
+SLOT_HEAD_RE='^### (claude|open-pr|release)\.'
+
+fails=0
+fail() {
+  echo "FAIL: $*"
+  fails=$((fails + 1))
+}
+
+command -v jq >/dev/null 2>&1 || {
+  echo "FAIL: jq is not on PATH"
+  exit 1
+}
+
+stacks=$(find stacks -mindepth 1 -maxdepth 1 -type d | sed 's|^stacks/||' | sort)
+[ -n "$stacks" ] || fail "no stack folders under stacks/"
+
+# --- 1. Inert names ---------------------------------------------------------
+
+live=$(find template stacks packs \( -name .claude -o -name CLAUDE.md \) 2>/dev/null)
+# shellcheck disable=SC2086
+[ -z "$live" ] || fail "live-named paths in the payload (store them as dot-claude/ and CLAUDE.template.md):" $live
+links=$(find template stacks packs -type l 2>/dev/null)
+# shellcheck disable=SC2086
+[ -z "$links" ] || fail "symlinks in the payload:" $links
+
+# --- 2. Slots ---------------------------------------------------------------
+
+core_slots=$($GREP -rhoE "$SLOT_RE" template | sed 's/^\[kit: slot //; s/\]$//' | sort)
+dup=$(echo "$core_slots" | uniq -d)
+# shellcheck disable=SC2086
+[ -z "$dup" ] || fail "slot marked twice in template/:" $dup
+core_slots=$(echo "$core_slots" | uniq)
+[ -n "$core_slots" ] || fail "no slot markers found in template/"
+
+inline=$($GREP -rnE "$SLOT_RE" template | $GREP -vE ':[0-9]+:\[kit: slot [a-z][a-z.-]*\]$')
+[ -z "$inline" ] || fail "a slot marker must stand alone on its line: $inline"
+
+for s in $stacks; do
+  sheet=stacks/$s/STACK.md
+  if [ ! -f "$sheet" ]; then
+    fail "$s: STACK.md is missing"
+    continue
+  fi
+  for sec in "Detect" "Commands" "Tokens" "Files" "Test commands" "MCP" "After setup" "Slots"; do
+    $GREP -qxF "## $sec" "$sheet" || fail "$s: STACK.md has no '## $sec' section"
+  done
+  sheet_slots=$($GREP -E "$SLOT_HEAD_RE" "$sheet" | sed 's/^### //' | sort)
+  dup=$(echo "$sheet_slots" | uniq -d)
+  # shellcheck disable=SC2086
+  [ -z "$dup" ] || fail "$s: slot section appears twice:" $dup
+  for id in $core_slots; do
+    echo "$sheet_slots" | $GREP -qxF "$id" || fail "$s: STACK.md has no '### $id' section"
+  done
+  for id in $sheet_slots; do
+    echo "$core_slots" | $GREP -qxF "$id" || fail "$s: '### $id' matches no slot marker in template/"
+  done
+  # A slot body runs to the next "## " or "### " heading and must not be empty.
+  empty=$(awk '
+    /^### (claude|open-pr|release)\./ { if (id != "" && !body) print id; id = substr($0, 5); body = 0; next }
+    /^## / || /^### / { if (id != "" && !body) print id; id = ""; next }
+    id != "" && $0 !~ /^[[:space:]]*$/ { body = 1 }
+    END { if (id != "" && !body) print id }
+  ' "$sheet")
+  # shellcheck disable=SC2086
+  [ -z "$empty" ] || fail "$s: slot section with no body (write none):" $empty
+done
+
+# --- 3. Tokens --------------------------------------------------------------
+
+setup_tokens=$($GREP -oE "$TOKEN_RE" SETUP.md | sort -u)
+for t in $($GREP -rhoE "$TOKEN_RE" template | sort -u); do
+  echo "$setup_tokens" | $GREP -qxF "$t" || fail "template/ uses $t, which SETUP.md does not list"
+done
+for s in $stacks; do
+  sheet=stacks/$s/STACK.md
+  [ -f "$sheet" ] || continue
+  sheet_tokens=$(awk '/^## Tokens$/ { f = 1; next } /^## / { f = 0 } f' "$sheet" | $GREP -oE "$TOKEN_RE" | sort -u)
+  for t in $($GREP -rhoE "$TOKEN_RE" "stacks/$s" | sort -u); do
+    echo "$setup_tokens" | $GREP -qxF "$t" && continue
+    echo "$sheet_tokens" | $GREP -qxF "$t" && continue
+    fail "$s: $t is listed neither in SETUP.md nor in the sheet's Tokens section"
+  done
+done
+
+# --- 4. JSON ----------------------------------------------------------------
+
+for j in $(find template stacks packs global -name '*.json' | sort); do
+  jq empty "$j" 2>/dev/null || fail "$j does not parse as JSON"
+done
+
+# --- 5. Hooks ---------------------------------------------------------------
+
+# A file each stack's hook must act on, relative to the project root.
+sample_for() {
+  case $1 in
+    ios) echo "Sources/App/Thing.swift" ;;
+    web) echo "src/app/page.ts" ;;
+    backend) echo "supabase/functions/hello/index.ts" ;;
+    android) echo "app/src/main/java/com/example/Thing.kt" ;;
+    *) echo "" ;;
+  esac
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+stub=$tmp/bin
+proj=$tmp/Proj
+bare=$tmp/Bare
+mkdir -p "$stub" "$tmp/jqonly" "$proj/node_modules/.bin" "$bare"
+ln -s "$(command -v jq)" "$stub/jq"
+ln -s "$(command -v jq)" "$tmp/jqonly/jq"
+
+# Formatters always pass. Linters fail when STUB_FAIL=1.
+write_stub() {
+  printf '#!/bin/sh\n%s\n' "$2" >"$1"
+  chmod +x "$1"
+}
+lint_stub='[ "${STUB_FAIL:-0}" = 1 ] && { echo "stub violation"; exit 1; }; exit 0'
+write_stub "$stub/swiftformat" 'exit 0'
+write_stub "$stub/swiftlint" "$lint_stub"
+write_stub "$stub/ktlint" "$lint_stub"
+write_stub "$stub/deno" 'case "$1" in lint) [ "${STUB_FAIL:-0}" = 1 ] && { echo "stub violation" >&2; exit 1; } ;; esac; exit 0'
+write_stub "$proj/node_modules/.bin/prettier" 'exit 0'
+write_stub "$proj/node_modules/.bin/eslint" "$lint_stub"
+
+path_stub="$stub:/usr/bin:/bin"
+path_none="$tmp/jqonly:/usr/bin:/bin"
+
+# run_hook <command> <project dir> <file path> <STUB_FAIL> <PATH>: prints the exit status.
+run_hook() {
+  printf '{"tool_input":{"file_path":"%s"}}' "$3" |
+    CLAUDE_PROJECT_DIR="$2" STUB_FAIL="$4" PATH="$5" sh -c "$1" >/dev/null 2>&1
+  echo $?
+}
+expect() {
+  [ "$2" = "$3" ] || fail "$1: exit $3, expected $2"
+}
+
+for s in $stacks; do
+  settings=stacks/$s/dot-claude/settings.json
+  [ -f "$settings" ] || continue
+  count=$(jq '[.hooks.PostToolUse[]?.hooks[]? | select(.type == "command")] | length' "$settings" 2>/dev/null)
+  if [ "$count" != 1 ]; then
+    fail "$s: settings.json holds $count PostToolUse commands, and this check tests exactly one per stack"
+    continue
+  fi
+  sample=$(sample_for "$s")
+  if [ -z "$sample" ]; then
+    fail "$s: add a sample file for this stack to sample_for() in tools/check.sh"
+    continue
+  fi
+  cmd=$(jq -r '.hooks.PostToolUse[].hooks[] | select(.type == "command") | .command' "$settings" |
+    sed -e 's#{{FORMAT_CASE}}#*.ts|*.tsx|*.css#g' -e 's#{{LINT_CASE}}#*.ts|*.tsx#g' -e 's#{{CONTRACTS_DIR}}#docs/api-contracts#g')
+  case $cmd in
+    *'{{'*)
+      fail "$s: the hook holds a token this check has no sample value for"
+      continue
+      ;;
+  esac
+  if ! sh -n -c "$cmd" 2>/dev/null; then
+    fail "$s: the hook command does not parse under sh"
+    continue
+  fi
+  upper=$(printf '%s' "$proj" | tr '[:lower:]' '[:upper:]')
+  expect "$s hook, file outside the repo" 0 "$(run_hook "$cmd" "$proj" "/elsewhere/$sample" 1 "$path_stub")"
+  expect "$s hook, file of another type" 0 "$(run_hook "$cmd" "$proj" "$proj/notes/readme.txt" 1 "$path_stub")"
+  expect "$s hook, clean file" 0 "$(run_hook "$cmd" "$proj" "$proj/$sample" 0 "$path_stub")"
+  expect "$s hook, lint violation" 2 "$(run_hook "$cmd" "$proj" "$proj/$sample" 1 "$path_stub")"
+  expect "$s hook, same path in another letter case" 2 "$(run_hook "$cmd" "$proj" "$upper/$sample" 1 "$path_stub")"
+  expect "$s hook, tools not installed" 0 "$(run_hook "$cmd" "$bare" "$bare/$sample" 1 "$path_none")"
+done
+
+# --- 6. Stack files are named in their sheet --------------------------------
+
+for s in $stacks; do
+  sheet=stacks/$s/STACK.md
+  [ -f "$sheet" ] || continue
+  for f in $(find "stacks/$s" -type f ! -name STACK.md ! -name .DS_Store | sed "s|^stacks/$s/||" | sort); do
+    named=0
+    $GREP -qF "$f" "$sheet" && named=1
+    # A folder two or more levels deep, such as dot-claude/rules/, names every file in it.
+    d=$(dirname "$f")
+    while [ "$named" = 0 ]; do
+      case $d in
+        */*) ;;
+        *) break ;;
+      esac
+      $GREP -qF "$d/" "$sheet" && named=1
+      d=$(dirname "$d")
+    done
+    [ "$named" = 1 ] || fail "$s: $f is not named in STACK.md"
+  done
+done
+
+# --- 7. Scripts parse -------------------------------------------------------
+
+for f in template/scripts/*.sh global/hooks/*.sh global/skills/autopilot/run.sh tools/*.sh $(find stacks -name '*.sh'); do
+  [ -f "$f" ] || continue
+  bash -n "$f" 2>/dev/null || fail "$f: bash -n reports a syntax error"
+done
+if command -v python3 >/dev/null 2>&1; then
+  for f in tools/*.py $(find template stacks -name '*.py'); do
+    [ -f "$f" ] || continue
+    python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$f" 2>/dev/null || fail "$f: does not parse as Python"
+  done
+fi
+
+if [ "$fails" -gt 0 ]; then
+  echo "$fails check(s) failed"
+  exit 1
+fi
+echo "all checks passed"
