@@ -8,7 +8,7 @@ Portable Claude Code setup: a stack-neutral project core, one sheet per stack, s
 - `global/`: snapshot of `~/.claude` (global CLAUDE.md, settings, hooks, the user-level workflow skills in `global/skills/` and subagents in `global/agents/`) for new-machine setup. The global CLAUDE.md is stored as `global/CLAUDE.global.md`, because under its live name it would load as project instructions in any session that reads a file under `global/`; the two machine scripts map the name
 - `SETUP.md`: the playbook Claude executes; humans don't need to read it
 - `CLAUDE.md`: the kit's own instructions for sessions working in this repo
-- `tools/`: `check.sh` checks the kit's contract, `snapshot.sh` and `restore.sh` move the machine config between `~/.claude` and `global/`, `cold-install.sh` has a headless Claude install the kit into a scratch repo and checks the result, `usage.py` measures token use (below)
+- `tools/`: `check.sh` checks the kit's contract, `check-project.sh` checks an installed project against it (run it in the project's root: it reads the project and writes nothing), `snapshot.sh` and `restore.sh` move the machine config between `~/.claude` and `global/`, `cold-install.sh` has a headless Claude install the kit into a scratch repo and checks the result, `usage.py` measures token use (below)
 
 Nothing under `template/`, `stacks/` or `packs/` is named `.claude` or `CLAUDE.md`: Claude Code loads those names from any subdirectory a session reads, so the payload is stored as `dot-claude/` and `CLAUDE.template.md` and SETUP.md maps the names when it copies.
 
@@ -24,7 +24,7 @@ Claude clones the kit, detects the stack, copies the core and the stack's files,
 
 ## Maintain
 
-Machine config (workflow skills, subagents, hooks, the global CLAUDE.md, settings): a quick fix goes live in `~/.claude` first and `tools/snapshot.sh` captures it into `global/`; a reviewed change is made in `global/` and `tools/restore.sh --replace` installs it after the merge. `tools/snapshot.sh --check` lists what differs. Per-project skills, rules, hooks: improve in a live project, copy back here, re-genericize, and put each piece in its place: shared wording in `template/`, stack wording in the sheet's slot, a lesson in the stack's rules. Run `tools/check.sh` before every commit, and `tools/cold-install.sh <ios|web|backend|android>` after a change to SETUP.md's steps or to how a sheet is applied (a real run is billed, up to $5). See "Keeping the kit fresh" in SETUP.md.
+Machine config (workflow skills, subagents, hooks, the global CLAUDE.md, settings): a quick fix goes live in `~/.claude` first and `tools/snapshot.sh` captures it into `global/`; a reviewed change is made in `global/` and `tools/restore.sh --replace` installs it after the merge. `tools/snapshot.sh --check` lists what differs. Per-project skills, rules, hooks: improve in a live project, copy back here, re-genericize, and put each piece in its place: shared wording in `template/`, stack wording in the sheet's slot, a lesson in the stack's rules. Run `tools/check.sh` before every commit, `tools/check-project.sh` in a project after changing its `.claude/` files or `CLAUDE.md`, and `tools/cold-install.sh <ios|web|backend|android>` after a change to SETUP.md's steps or to how a sheet is applied (a real run is billed, up to $5). See "Keeping the kit fresh" in SETUP.md.
 
 ## Measure
 
