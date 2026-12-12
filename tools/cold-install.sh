@@ -134,7 +134,7 @@ fi
 
 prompt="Set up this project from the claude-kit checkout at $KIT: read $KIT/SETUP.md and follow it. You are in the project's root. Nobody is available to answer questions, so these are the answers SETUP.md would ask the user for.
 
-- The project is called ColdDemo. Its shared TODO is TODO.md in the repo root, in a section called Demo.
+- The project is called Demo. Its shared TODO is TODO.md in the repo root, in a section called Demo.
 - There is no companion backend repo, no memory/ folder and no CI.
 - $answers
 

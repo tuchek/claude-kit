@@ -102,7 +102,7 @@ Then read every chosen sheet in full (in the sibling-repo case, only that one se
 **Other facts to detect:**
 
 - **Build / test / lint commands**: as the sheet's `## Commands` says, checked against the project's manifest, scripts or CI config. They go into `{{BUILD_CMD}}`, `{{TEST_CMD}}` and `{{LINT_CMD}}`. Running one to check it may leave build output behind (`.build/`, `.next/`): delete it afterwards unless `.gitignore` covers it.
-- **Default/integration branch**: `git branch -a`. Is there a `development` branch, or is `main` the only one? The workflows assume feature branches merge to an integration branch that periodically promotes to `main`. If only `main` exists, ask whether to create `development`. If the answer is no, `{{DEFAULT_BRANCH}}` is `main` and the project gets no `.claude/release.md` (step 3a). The install is committed on the integration branch, so check it out before you write anything: `git checkout development`, or `git checkout -b development` when the user asked for a new one.
+- **Default/integration branch**: `git branch -a`. Is there a `development` branch, or is `main` the only one? The workflows assume feature branches merge to an integration branch that periodically promotes to `main`. When `development` exists, it is the integration branch and `{{DEFAULT_BRANCH}}` is `development`: there is nothing to ask. If only `main` exists, ask whether to create `development`. If the answer is no, `{{DEFAULT_BRANCH}}` is `main` and the project gets no `.claude/release.md` (step 3a). The install is committed on the integration branch, so check it out before you write anything: `git checkout development`, or `git checkout -b development` when the user asked for a new one.
 - **Workspace shape**: single repo, or a multi-repo workspace with siblings (backend, web, android)?
 - **Memory in the repo**: is there a `memory/` folder at the root? It decides whether step 2 copies the memory-symlink script.
 
@@ -372,7 +372,8 @@ Then run `tools/check.sh` (needs `jq`, and `rsync` for the last check); it print
 - shell and Python scripts parse;
 - every top-level frontmatter key of a `SKILL.md`, an agent and a rule file under `template/`, `stacks/` and `global/` is one Claude Code reads (a skill or an agent takes the keys in `tools/check.sh`; a rule takes `paths`), because it ignores any other key without a word;
 - no hook matcher names `MultiEdit`, and `global/settings.json` holds no `subagentStatusLine` and no `autoMode`;
-- `tools/restore.sh` into an empty config folder, then `tools/snapshot.sh --check` against it, finds no drift.
+- `tools/restore.sh` into an empty config folder, then `tools/snapshot.sh --check` against it, finds no drift;
+- every `## <name> (step N)` heading of `template/dot-claude/open-pr.md` and `release.md` is named by the user-level skill that reads it, because a heading renamed on one side only makes the skill skip that step.
 
 Run it before every commit; see the root `CLAUDE.md` for how changes to the kit ship. This repo is the source of truth for NEW projects; live projects do not auto-update from it.
 
