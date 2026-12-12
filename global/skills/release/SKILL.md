@@ -13,7 +13,7 @@ This skill is user-level and runs in any project. Promotes the integration branc
 Find the project's release flow before anything else, and stop at the first case that holds:
 
 1. **`.claude/release.md` exists**: read it in full, then carry on below with step 1.
-2. **No `.claude/release.md`, but `.claude/skills/release/SKILL.md` exists** (a project from an older install): read that file and follow it as the whole release flow. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
+2. **No `.claude/release.md`, but `.claude/skills/release/SKILL.md` exists** (a project from an older install, or one that ships its own way): read that file and follow it as the whole release flow. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
 3. **Neither exists**: stop and say the project has no release flow.
 
 With a `.claude/release.md`, these hold for every step:
