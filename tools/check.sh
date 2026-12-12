@@ -4,7 +4,9 @@
 #   1. Inert names: nothing under template/, stacks/ or packs/ is named .claude or
 #      CLAUDE.md, and nothing there is a symlink. Claude Code loads those names from
 #      any subdirectory a session reads, so the kit stores them as dot-claude/ and
-#      CLAUDE.template.md and SETUP.md maps them at copy time.
+#      CLAUDE.template.md and SETUP.md maps them at copy time. The same goes for
+#      global/: no CLAUDE.md or .claude anywhere under it (the config's CLAUDE.md is
+#      global/CLAUDE.global.md, which tools/snapshot.sh and tools/restore.sh map).
 #   2. Slots: every [kit: slot <id>] marker in template/ has a "### <id>" section in
 #      every stacks/<stack>/STACK.md, and no sheet has a slot section the core lacks.
 #   3. Tokens: every {{TOKEN}} is listed in SETUP.md or in the sheet's Tokens section.
@@ -52,6 +54,9 @@ stacks=$(find stacks -mindepth 1 -maxdepth 1 -type d | sed 's|^stacks/||' | sort
 live=$(find template stacks packs \( -name .claude -o -name CLAUDE.md \) 2>/dev/null)
 # shellcheck disable=SC2086
 [ -z "$live" ] || fail "live-named paths in the payload (store them as dot-claude/ and CLAUDE.template.md):" $live
+live=$(find global \( -name .claude -o -name CLAUDE.md \) 2>/dev/null)
+# shellcheck disable=SC2086
+[ -z "$live" ] || fail "live-named paths under global/ (the config's CLAUDE.md is stored as CLAUDE.global.md):" $live
 links=$(find template stacks packs -type l 2>/dev/null)
 # shellcheck disable=SC2086
 [ -z "$links" ] || fail "symlinks in the payload:" $links

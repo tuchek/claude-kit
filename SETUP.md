@@ -11,12 +11,12 @@ In the commands below, `$KIT` is the absolute path of the kit checkout. Every co
 - `template/`: the stack-neutral core, copied into every target project. `CLAUDE.template.md` becomes `CLAUDE.md`. `dot-claude/` becomes `.claude/` (`test-commands`, plus `open-pr.md` and `release.md`: the project's part of the user-level `/open-pr` and `/release` skills). Beside them: `.mcp.json`, `agent_docs/` and `scripts/setup-memory-symlink.sh`
 - `stacks/<stack>/`: one folder per stack (`ios`, `web`, `backend`, `android`). `STACK.md` is the sheet. Beside it sits `dot-claude/settings.json` (the stack's format-and-lint hook) and, where the stack has them, `dot-claude/rules/`, `dot-claude/agents/`, `dot-claude/skills/` and `scripts/`
 - `packs/`: vendored skill packs, `supabase-pentest/` (23 skills) and `vercel-web/` (4 skills). Step 6 installs them
-- `global/`: NOT copied per project; it is a snapshot of `~/.claude` for setting up a new machine (see "New machine restore" at the bottom)
+- `global/`: NOT copied per project; it is a snapshot of `~/.claude` for setting up a new machine (see "New machine restore" at the bottom). The machine's `CLAUDE.md` is stored there as `global/CLAUDE.global.md`: under its live name it would load as project instructions in every session that reads a file under `global/`. `tools/restore.sh` installs it as `CLAUDE.md` and `tools/snapshot.sh` writes it back under the kit's name
 - `global/skills/`: the eleven user-level workflow skills (`implement`, `autopilot`, `merge-it`, `post-merge`, `push`, `next`, `fix-audits`, `add-todo`, `open-pr`, `release`, `show-todo`). Installed once per machine into `~/.claude/skills/`, never copied per project; each reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md, and `open-pr` and `release` also read the project's `.claude/open-pr.md` and `.claude/release.md`
 - `global/agents/`: user-level subagents (five), installed into `~/.claude/agents/`. `implementer` (Sonnet 5.5) writes the code after `/implement`'s plan approval, at the effort the planning model names on the plan's implementer line (medium, high, xhigh or max), which `/implement` passes as the Agent tool's `effort` at launch. It consults the advisor only when stuck on the same error twice; `Explore`, `tests` and `docs` never do. `Explore` (replaces the built-in), `tests` and `docs` run on Haiku; `second-opinion` reviews complex plans on Fable. `tests` needs `~/.claude/hooks/tests-guard.sh` (in `global/hooks/`), which limits its Bash to the repo's `.claude/test-commands`
 - `tools/check.sh` checks the kit's own contract (see "Keeping the kit fresh"); `tools/snapshot.sh` and `tools/restore.sh` move the machine config between `~/.claude` and `global/` (see "New machine restore" and "Updating the snapshot"); `tools/cold-install.sh` runs this file headless in a scratch repo and checks the result; `tools/usage.py` measures token use (see README.md)
 
-Why `dot-claude/` and `CLAUDE.template.md`: Claude Code loads a subdirectory's `CLAUDE.md`, `.claude/rules/` and `.claude/skills/` as soon as a session reads a file there. Stored under live names, the kit's payload would act as the kit's own rules and skills, so it is stored under inert names and you map them at copy time. The root `CLAUDE.md` is the one live file, and it is the kit's own, not a template.
+Why `dot-claude/` and `CLAUDE.template.md`: Claude Code loads a subdirectory's `CLAUDE.md`, `.claude/rules/` and `.claude/skills/` as soon as a session reads a file there. Stored under live names, the kit's payload would act as the kit's own rules and skills, so it is stored under inert names and you map them at copy time. `global/CLAUDE.global.md` is the same case: the two machine scripts do its mapping. The root `CLAUDE.md` is the one live file, and it is the kit's own, not a template.
 
 ## How the core and a sheet fit together
 
@@ -362,7 +362,7 @@ When a project's rule, hook, own skill, `.claude/open-pr.md` or `.claude/release
 
 Then run `tools/check.sh` (needs `jq`, and `rsync` for the last check); it prints `all checks passed` or one `FAIL:` line per problem. It checks:
 
-- the payload carries no live names (`.claude`, `CLAUDE.md`) and no symlinks under `template/`, `stacks/` and `packs/`;
+- the payload carries no live names (`.claude`, `CLAUDE.md`) and no symlinks under `template/`, `stacks/` and `packs/`, and nothing under `global/` is named `CLAUDE.md` or `.claude` (the machine's file is `global/CLAUDE.global.md`);
 - every slot marker in `template/` stands alone on its line, is marked once, and has a non-empty `### <id>` section in every sheet, and a sheet has no slot section the core lacks;
 - every sheet has all eight standard sections;
 - every `{{TOKEN}}` in `template/` is listed in step 4's table, and every one in a stack folder is listed there or in that sheet's `## Tokens`;
@@ -391,7 +391,7 @@ A project installed before the user-level pipeline carries its own `.claude/skil
 
 `global/` is a snapshot of the machine-level config in `~/.claude`. To set up a fresh machine:
 
-1. From the kit checkout, run `tools/restore.sh`. It installs what the machine lacks (`CLAUDE.md`, `settings.json`, each hook, each skill folder, each agent), skips what is identical, and keeps whatever of yours differs, naming it on a `kept yours:` line, so it never clobbers a config that already exists. Nothing the kit lacks is deleted. `--replace` moves a differing unit to `backups/kit-<timestamp>/` in the config folder and installs the kit's copy; your `model` and `autoMode` in `settings.json` stay. `--dry-run` prints what would happen and writes nothing. `CLAUDE_CONFIG_DIR` points it at another config folder.
+1. From the kit checkout, run `tools/restore.sh`. It installs what the machine lacks (`CLAUDE.md`, which the kit stores as `global/CLAUDE.global.md`, then `settings.json`, each hook, each skill folder, each agent), skips what is identical, and keeps whatever of yours differs, naming it on a `kept yours:` line, so it never clobbers a config that already exists. Nothing the kit lacks is deleted. `--replace` moves a differing unit to `backups/kit-<timestamp>/` in the config folder and installs the kit's copy; your `model` and `autoMode` in `settings.json` stay. `--dry-run` prints what would happen and writes nothing. `CLAUDE_CONFIG_DIR` points it at another config folder.
 2. Install dependencies the hooks/statusline need: `brew install jq gh` (and `gh auth login`). Then the tools of the stacks you work on, because a project's format-and-lint hook does nothing without them:
    - iOS: `brew install swiftformat swiftlint`
    - Backend (Supabase): `brew install deno supabase`
@@ -415,7 +415,7 @@ When `~/.claude` config changes meaningfully (new hook, new global rule), refres
 tools/snapshot.sh
 ```
 
-It copies `CLAUDE.md`, writes `settings.json` through jq, and syncs `hooks/*.sh`, `skills/` and `agents/` (an entry removed from the live config is removed here). `synced/` in `skills/` holds the claude.ai account skills and stays out. Two keys of `settings.json` belong to the machine and never travel: `autoMode` holds machine-local environment notes and is left out, and `model` keeps the value `global/settings.json` already has, whatever model the live config selects. `CLAUDE_CONFIG_DIR` points the script at another config folder.
+It copies `CLAUDE.md` to `global/CLAUDE.global.md` (the `drift:` lines still call it `CLAUDE.md`, the config's name), writes `settings.json` through jq, and syncs `hooks/*.sh`, `skills/` and `agents/` (an entry removed from the live config is removed here). `synced/` in `skills/` holds the claude.ai account skills and stays out. Two keys of `settings.json` belong to the machine and never travel: `autoMode` holds machine-local environment notes and is left out, and `model` keeps the value `global/settings.json` already has, whatever model the live config selects. `CLAUDE_CONFIG_DIR` points the script at another config folder.
 
 `tools/snapshot.sh --check` changes nothing: it prints one `drift:` line per path whose live copy differs from `global/`, or `no drift`, and exits 1 on drift. Run it after `tools/restore.sh --replace` to confirm the machine matches the kit.
 
