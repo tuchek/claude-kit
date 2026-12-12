@@ -14,7 +14,7 @@ Nothing under `template/`, `stacks/` or `packs/` is named `.claude` or `CLAUDE.m
 
 ## Use
 
-On a new machine, clone the kit and run `tools/restore.sh`. It installs the global config from `global/` into `~/.claude` and never overwrites what is already there; "New machine restore" in SETUP.md lists the tools and plugins to add by hand.
+On a new machine, install `jq`, clone the kit and run `tools/restore.sh`. It installs the global config from `global/` into `~/.claude` and never overwrites what is already there. On an account that already has its own config, `tools/restore.sh --replace` installs the whole setup and moves what it replaces to `~/.claude/backups/`; "New machine restore" in SETUP.md lists the tools and plugins to add by hand.
 
 In a new project, tell Claude:
 
