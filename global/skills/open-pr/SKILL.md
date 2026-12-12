@@ -20,7 +20,7 @@ Find the project's pipeline before anything else, and stop at the first case tha
 With a `.claude/open-pr.md`, these hold for every step:
 
 - **Integration branch**: the branch in "PRs target `<branch>`" in the project `CLAUDE.md`. If absent: `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`). Below, `<integration>` stands for it.
-- **Project sections**: the file's sections are named after the steps they belong to (`## Lint (step 2)`). A step runs its section. A step with no section does not apply: skip it and keep the numbers.
+- **Project sections**: the file's sections are named after the steps they belong to (`## Lint (step 2)`). A step runs its section. Steps 2 to 5 and 6b are their section and nothing else: with no section the step does not apply, so skip it and keep the numbers. Steps 1, 8 and 9 have text of their own, which runs in every project: a missing section only takes away what the project would add.
 - **Arguments**: what `/open-pr` is given means what the file's opening paragraph says (an argument a step takes, a step the project drops).
 
 If a statement this skill needs is missing, stop and tell the user which line to add to `CLAUDE.md`.

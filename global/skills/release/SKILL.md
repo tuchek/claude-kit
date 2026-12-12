@@ -20,7 +20,7 @@ With a `.claude/release.md`, these hold for every step:
 
 - **Integration branch**: the branch in "PRs target `<branch>`" in the project `CLAUDE.md`. If absent: `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`). Below, `<integration>` stands for it.
 - **TODO path**: the path in the TODO line of the project `CLAUDE.md` ("lives at `<path>`"), relative to the repo root. Below, `<TODO path>` stands for it.
-- **Project sections**: the file's sections are named after the steps they belong to (`## Audit (step 4)`). Steps 1, 2, 4 and 8 run their section. A step with no section does not apply: skip it and keep the numbers.
+- **Project sections**: the file's sections are named after the steps they belong to (`## Audit (step 4)`). Steps 1, 2, 4 and 8 run their section. Step 4 is its section and nothing else: with no section it does not apply, so skip it and keep the numbers. Steps 1, 2 and 8 have text of their own, which runs in every project: a missing section only takes away what the project would add.
 
 If a statement this skill needs is missing, stop and tell the user which line to add to `CLAUDE.md`.
 
