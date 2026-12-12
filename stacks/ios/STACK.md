@@ -99,7 +99,7 @@ Delete the entry when the project is built with the command line only.
 
 ## Slots
 
-A slot's body replaces its marker line verbatim. When the project has no String Catalog, write `none` for `open-pr.localization`: the core then deletes step 5, and the numbering stays. The `--sim` argument note belongs in the intro marker of `/open-pr` (the core's marker names it), because step 6c below uses it.
+A slot's body replaces its marker line verbatim. When the project has no String Catalog, write `none` for `open-pr.localization`: the core then drops the Localization section of `.claude/open-pr.md`, and the numbering stays. The `--sim` argument note belongs in the opening paragraph of `.claude/open-pr.md` (its marker names it), because step 6c below uses it.
 
 ### claude.pre-plan
 
@@ -201,18 +201,20 @@ Pick at most 3 auditors. They come from the Axiom plugin; without it, run `/code
 
 ### open-pr.verification
 
-    - Build: the result of `{{BUILD_CMD}}`
-    - Tests: `{{TEST_CMD}}`, with the pass count
-    - Lint: SwiftLint violations and the `swiftformat --lint` result for the changed files
-    - [kit: keep this bullet only for a localized app] Localization: the coverage `scripts/translate.py stats` reports, and whether step 5 added translations
-    - Simulator: the `axiom:simulator-tester` result when `--sim` ran, otherwise "Simulator: not run" and the UI that is therefore unverified
-    - Unverified: what only a device shows (VoiceOver speech, Sign in with Apple, real pushes, Airplane mode)
+- Build: the result of `{{BUILD_CMD}}`
+- Tests: `{{TEST_CMD}}`, with the pass count
+- Lint: SwiftLint violations and the `swiftformat --lint` result for the changed files
+- [kit: keep this bullet only for a localized app] Localization: the coverage `scripts/translate.py stats` reports, and whether step 5 added translations
+- Simulator: the `axiom:simulator-tester` result when `--sim` ran, otherwise "Simulator: not run" and the UI that is therefore unverified
+- Unverified: what only a device shows (VoiceOver speech, Sign in with Apple, real pushes, Airplane mode)
 
 ### release.version
 
-  Read `MARKETING_VERSION` from [kit: the `project.pbxproj` inside the project's `.xcodeproj`, or the xcconfig that sets it]. Versioning is semantic (`MAJOR.MINOR.PATCH`).
-  Only `MARKETING_VERSION` changes at release. [kit: say how the build number is raised: `CURRENT_PROJECT_VERSION` per build by an auto-increment script, by Xcode Cloud, or by hand before each archive]
-  When the user wants a different version than the one in the file, step 5 sets `MARKETING_VERSION` to it in every build configuration of the app target, with Edit.
+Read `MARKETING_VERSION` from [kit: the `project.pbxproj` inside the project's `.xcodeproj`, or the xcconfig that sets it]. Versioning is semantic (`MAJOR.MINOR.PATCH`).
+
+Only `MARKETING_VERSION` changes at release. [kit: say how the build number is raised: `CURRENT_PROJECT_VERSION` per build by an auto-increment script, by Xcode Cloud, or by hand before each archive]
+
+When the user wants a different version than the one in the file, step 5 sets `MARKETING_VERSION` to it in every build configuration of the app target, with Edit.
 
 ### release.audit
 

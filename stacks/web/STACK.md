@@ -18,7 +18,7 @@ A React app without `next` (Vite, for one) takes `react-next` with three excepti
 
 A `package.json` with none of these dependencies and no HTML pages (tooling scripts beside a backend, for one) is not a web project.
 
-Ask the user, in SETUP's one message: the host that serves the site and the production URL. They fill the PR-check line in `/open-pr` step 9 and the `/release` checklist. When neither is known yet, SETUP's step 5 says how to write that down as open.
+Ask the user, in SETUP's one message: the host that serves the site and the production URL. They fill the PR-check line in the Verification section of `.claude/open-pr.md` (step 9) and the checklist in `.claude/release.md`. When neither is known yet, SETUP's step 5 says how to write that down as open.
 
 Supabase add-on: `@supabase/ssr` or `@supabase/supabase-js` in the dependencies. It adds `rules/supabase.md`, `supabase-security-auditor`, the Supabase rows and lines marked in the slots below, and the `supabase` MCP server. When the Supabase project lives in a sibling repo, the backend sheet's `## Client repos` section adds its two pre-plan rows and the backend-check paths.
 
@@ -121,7 +121,7 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
 - **Prettier and ESLint** (react-next, astro): both must be devDependencies with a config, before the hook is copied. Install what is missing with the project's package manager, or leave the hook out and say so in the commit message. The plugins each extension needs are in the Tokens section.
 - **Ignore files**: list `.claude/` and `.agents/` in ESLint's global ignores and in `.prettierignore`, besides build output and `node_modules`. `/implement` worktrees live under `.claude/worktrees/` and each is a full checkout (with generated types once built), ESLint 9 does not skip dot-directories, and the pack skills are not project code. A generated file Prettier would rewrite goes in `.prettierignore` too: with Supabase, the file `supabase gen types` writes (a regeneration undoes any formatting), and `package-lock.json`. Not verified for this sheet: the hook runs from the main checkout, where those ignores apply, so it may skip a file edited inside a worktree, depending on where the project's ESLint version looks up its config. `/open-pr` checks the changed files either way.
 - **Tailwind v4** (react-next): `prettier-plugin-tailwindcss` needs `tailwindStylesheet` in the Prettier config, set to the global stylesheet (`./app/globals.css` in a create-next-app project). Without it the plugin sorts the theme's own classes first as unknown ones.
-- **Backend check** (Supabase add-on with a companion backend repo): in step 1 of `/open-pr`, the paths whose change means a schema change are the generated types file (`lib/supabase/database.types.ts`, or wherever `supabase gen types` writes) and the service layer that reads the schema. Name them in that marker.
+- **Backend check** (Supabase add-on with a companion backend repo): in the Preflight section (step 1) of `.claude/open-pr.md`, the paths whose change means a schema change are the generated types file (`lib/supabase/database.types.ts`, or wherever `supabase gen types` writes) and the service layer that reads the schema. Name them in that marker.
 - **Hook smoke test**: pick a linted file that is already clean and run
 
   ```bash
@@ -134,7 +134,7 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
 
 ## Slots
 
-A line holding only a bold flavor label (`**react-next**:`, `**astro**:`, `**static**:`, or several joined by commas) opens text for those flavors and runs to the next label or the end of the body. Keep the text of the detected flavor, drop the other labeled text, and drop the label lines. Text before a body's first label is for every flavor. In a bullet, table or indented slot the label sits flush left on its own line and the bullets, rows or lines follow it directly.
+A line holding only a bold flavor label (`**react-next**:`, `**astro**:`, `**static**:`, or several joined by commas) opens text for those flavors and runs to the next label or the end of the body. Keep the text of the detected flavor, drop the other labeled text, and drop the label lines. Text before a body's first label is for every flavor. The label sits flush left on its own line, and the bullets, rows or lines of its text follow it directly.
 
 ### claude.pre-plan
 
@@ -308,18 +308,18 @@ Everything here is gated: a small diff skips it all.
 ### open-pr.verification
 
 **react-next, astro**:
-    - Lint (the changed-file ESLint and Prettier checks), `{{BUILD_CMD}}` and `{{TEST_CMD}}`, with the test count.
-    - The preview URL once the host's PR check passes: [kit: where it appears and what the host is (a Vercel bot comment, a Workers Builds check)]. Until then write "pending" and say what stays unverified until it appears. Once it is up, `curl -sI` it for 200.
+- Lint (the changed-file ESLint and Prettier checks), `{{BUILD_CMD}}` and `{{TEST_CMD}}`, with the test count.
+- The preview URL once the host's PR check passes: [kit: where it appears and what the host is (a Vercel bot comment, a Workers Builds check)]. Until then write "pending" and say what stays unverified until it appears. Once it is up, `curl -sI` it for 200.
 **static**:
-    - Lint (step 2), the tests and their count, the added files that will be served (step 3), and the rendered check. A visual change is checked on a local server, `npx http-server . -p 8765 -c-1`: it supports Range requests, and `python -m http.server` does not, so video seeks fail on it. List what stays unverified, for example Safari, Firefox or a phone.
+- Lint (step 2), the tests and their count, the added files that will be served (step 3), and the rendered check. A visual change is checked on a local server, `npx http-server . -p 8765 -c-1`: it supports Range requests, and `python -m http.server` does not, so video seeks fail on it. List what stays unverified, for example Safari, Firefox or a phone.
 
 ### release.version
 
 **react-next, astro**:
-  `version` in `package.json` is the last released version (`0.0.1` before the first release). Propose the next semantic version from the `[Unreleased]` entries in `CHANGELOG.md`.
-  Step 5 sets it with `npm version X.Y.Z --no-git-tag-version`, which updates `package.json` and `package-lock.json` and creates no tag. [kit: with a package manager other than npm, write its equivalent, or edit `version` in `package.json` by hand]
+`version` in `package.json` is the last released version (`0.0.1` before the first release). Propose the next semantic version from the `[Unreleased]` entries in `CHANGELOG.md`.
+Step 5 sets it with `npm version X.Y.Z --no-git-tag-version`, which updates `package.json` and `package-lock.json` and creates no tag. [kit: with a package manager other than npm, write its equivalent, or edit `version` in `package.json` by hand]
 **static**:
-  A static site with no `package.json` has no version file: the tag is the version. Read the last one with `git describe --tags --abbrev=0` (`0.0.0` when there is none) and propose the next from the `[Unreleased]` entries in `CHANGELOG.md`. Step 5 has nothing to write beyond the changelog heading.
+A static site with no `package.json` has no version file: the tag is the version. Read the last one with `git describe --tags --abbrev=0` (`0.0.0` when there is none) and propose the next from the `[Unreleased]` entries in `CHANGELOG.md`. Step 5 has nothing to write beyond the changelog heading.
 
 ### release.audit
 
