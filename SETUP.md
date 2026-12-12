@@ -360,7 +360,7 @@ When a project's rule, hook, own skill, `.claude/open-pr.md` or `.claude/release
 - Project values become tokens or `[kit: ...]` markers. Leave out project refs, ids, URLs, people's names, PR numbers and dated incident notes; keep the lesson and its reason.
 - A new slot needs its marker alone on a line in `template/` and a `###` section, with a body, in every sheet. A new core token goes into the table in step 4; a new stack token goes into that sheet's `## Tokens`. A new stack is a folder shaped like the others, plus a sample file for it in `sample_for()` in `tools/check.sh`.
 
-Then run `tools/check.sh` (needs `jq`, and `rsync` for the last check); it prints `all checks passed` or one `FAIL:` line per problem. It checks:
+Then run `tools/check.sh` (needs `jq` and `git`, and `rsync` for the round-trip check); it prints `all checks passed` or one `FAIL:` line per problem. It checks:
 
 - the payload carries no live names (`.claude`, `CLAUDE.md`) and no symlinks under `template/`, `stacks/` and `packs/`, and nothing under `global/` is named `CLAUDE.md` or `.claude` (the machine's file is `global/CLAUDE.global.md`);
 - every slot marker in `template/` stands alone on its line, is marked once, and has a non-empty `### <id>` section in every sheet, and a sheet has no slot section the core lacks;
@@ -374,6 +374,7 @@ Then run `tools/check.sh` (needs `jq`, and `rsync` for the last check); it print
 - no hook matcher names `MultiEdit`, and `global/settings.json` holds no `subagentStatusLine` and no `autoMode`;
 - `tools/restore.sh` into an empty config folder, then `tools/snapshot.sh --check` against it, finds no drift;
 - every `## <name> (step N)` heading of `template/dot-claude/open-pr.md` and `release.md` is named by the user-level skill that reads it, because a heading renamed on one side only makes the skill skip that step.
+- `tools/check-project.sh`, the checker an installed project runs in step 7, fails on the unfilled template copied into a temp repo, passes on a minimal filled project, and fails again once that project holds a copy of a user-level skill (`.claude/skills/implement/`).
 
 Run it before every commit; see the root `CLAUDE.md` for how changes to the kit ship. This repo is the source of truth for NEW projects; live projects do not auto-update from it.
 

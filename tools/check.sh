@@ -23,9 +23,12 @@
 #      --check against it, finds no drift.
 #  11. Pipeline sections: every "## <name> (step N)" heading of template/dot-claude/
 #      open-pr.md and release.md is named by the user-level skill that reads it.
+#  12. Project checker: tools/check-project.sh (what an installed project must pass) fails on
+#      the unfilled template copied into a temp repo, passes on a minimal filled project, and
+#      fails again once that project holds .claude/skills/implement/.
 #
-# Needs jq, and rsync for check 10. Prints one line per failure and exits 1 when anything
-# failed.
+# Needs jq and git, and rsync for check 10. Prints one line per failure and exits 1 when
+# anything failed.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -330,6 +333,46 @@ for p in open-pr release; do
     $GREP -qF "\`$sec\`" "$skill" || fail "$skill never names the section '$sec' of $tpl"
   done <"$tmp/sections"
 done
+
+# --- 12. Project checker ----------------------------------------------------
+
+# tools/check-project.sh is what every installed project must pass (SETUP.md step 7). It must
+# reject the unfilled template, accept a minimal filled project and reject that project again
+# once it holds a copy of a user-level skill.
+
+# new_project <dir>: a git repo on main with an empty .claude/ folder and one commit.
+new_project() {
+  mkdir -p "$1/.claude"
+  git -C "$1" init -q
+  git -C "$1" symbolic-ref HEAD refs/heads/main
+  git -C "$1" -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m fixture
+}
+
+pdir=$tmp/unfilled
+new_project "$pdir"
+cp template/CLAUDE.template.md "$pdir/CLAUDE.md"
+cp template/dot-claude/open-pr.md "$pdir/.claude/open-pr.md"
+if tools/check-project.sh "$pdir" >"$tmp/project.out" 2>&1; then
+  fail "tools/check-project.sh passes on the unfilled template: it must reject it"
+elif ! $GREP -q '^FAIL: ' "$tmp/project.out"; then
+  fail "tools/check-project.sh exits 1 on the unfilled template with no FAIL line: $(tr '\n' ' ' <"$tmp/project.out")"
+fi
+
+pdir=$tmp/filled
+new_project "$pdir"
+printf '%s\n' '# CLAUDE.md: Demo' '' '## How to work' '- **PRs target `main`**: always use `gh pr create --base main`' >"$pdir/CLAUDE.md"
+printf '%s\n' '# /open-pr steps for this project' '' '## Lint (step 2)' '' 'Run the linter on the changed files.' >"$pdir/.claude/open-pr.md"
+if ! tools/check-project.sh "$pdir" >"$tmp/project.out" 2>&1 || [ "$(tail -n 1 "$tmp/project.out")" != "project checks passed" ]; then
+  fail "tools/check-project.sh rejects a minimal filled project: $(tr '\n' ' ' <"$tmp/project.out")"
+fi
+
+mkdir -p "$pdir/.claude/skills/implement"
+printf '%s\n' '---' 'name: implement' '---' >"$pdir/.claude/skills/implement/SKILL.md"
+if tools/check-project.sh "$pdir" >"$tmp/project.out" 2>&1; then
+  fail "tools/check-project.sh passes on a project with .claude/skills/implement: it must reject it"
+elif ! $GREP -q '^FAIL: \.claude/skills/implement' "$tmp/project.out"; then
+  fail "tools/check-project.sh rejects that project without naming .claude/skills/implement: $(tr '\n' ' ' <"$tmp/project.out")"
+fi
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails check(s) failed"
