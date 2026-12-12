@@ -220,7 +220,7 @@ The pattern matches kit tokens only (two braces around an upper-case name), so t
 | `{{TODO_SECTION}}` | This project's `##` section in the TODO (e.g. `iOS`) | step 1 |
 | `{{BACKEND_REPO}}` | Companion backend repo path | step 1 (or delete the sections using it) |
 | `{{BUILD_CMD}}` / `{{TEST_CMD}}` / `{{LINT_CMD}}` | Exact shell commands, in CLAUDE.md | the sheet's `## Commands`, checked against the project (step 1) |
-| `{{SRC_DIR}}` / `{{TEST_DIR}}` | Source and test folders the TODO gate in `.claude/release.md` greps (e.g. `MyApp` and `MyAppTests`, `src` and `e2e`) | step 1 detection |
+| `{{SRC_DIR}}` / `{{TEST_DIR}}` | Source and test folders the TODO gate in `.claude/release.md` greps (e.g. `MyApp` and `MyAppTests`, `src` and `e2e`); unused where the sheet gives the gate's whole command | step 1 detection |
 | `{{SUPABASE_PROJECT_REF}}` | Supabase project ref in `.mcp.json` | user (or delete the server entry) |
 
 Stack tokens are listed in the `## Tokens` section of the sheet that uses them, with the value to fill; this table does not repeat them. A sheet whose Tokens section says "None beyond SETUP's table" adds none. A token can sit inside a slot body you pasted, in the hook in `.claude/settings.json`, or in `.claude/test-commands`.
@@ -230,6 +230,7 @@ How to fill:
 - Replace each token with the Edit tool, `replace_all`, one token at a time. Do not use `sed`: a value holding `|`, `&`, `\` or the delimiter breaks it, and macOS and Linux disagree on `-i`.
 - In `.claude/settings.json` the value lands inside a JSON string. Escape `\` and `"` the way JSON does. The checker in step 7 parses the file with `jq empty`.
 - When the project has no test folder, delete ` {{TEST_DIR}}/` from the TODO-gate command in `.claude/release.md` instead of naming a folder that does not exist (`grep` exits with an error on a missing path).
+- A sheet may give the TODO gate's whole command (the web sheet does for a static site). The code block's line in `.claude/release.md` is then replaced with that command, and `{{SRC_DIR}}` and `{{TEST_DIR}}` are not used.
 - `{{BACKEND_REPO}}` with no companion repo: delete the sections using it, which are the "Backend" section of `CLAUDE.md` and the "Backend check" bullet in the Preflight section of `.claude/open-pr.md`. Step 5's markers say so too.
 - A value may hold another token (the iOS `{{LINT_CMD}}` holds `{{DEFAULT_BRANCH}}`): fill the commands first, the names and paths after them, and run the grep again.
 
