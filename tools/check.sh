@@ -19,6 +19,8 @@
 #      subagentStatusLine and no autoMode.
 #  10. Round trip: tools/restore.sh into an empty config folder, then tools/snapshot.sh
 #      --check against it, finds no drift.
+#  11. Pipeline sections: every "## <name> (step N)" heading of template/dot-claude/
+#      open-pr.md and release.md is named by the user-level skill that reads it.
 #
 # Needs jq, and rsync for check 10. Prints one line per failure and exits 1 when anything
 # failed.
@@ -305,6 +307,24 @@ if command -v rsync >/dev/null 2>&1; then
 else
   fail "rsync is not on PATH, and tools/snapshot.sh needs it"
 fi
+
+# --- 11. Pipeline sections --------------------------------------------------
+
+# The user-level skill finds a step's project text by its section name, so a heading
+# renamed on one side only would make the skill skip that step without a word.
+for p in open-pr release; do
+  tpl=template/dot-claude/$p.md
+  skill=global/skills/$p/SKILL.md
+  if [ ! -f "$tpl" ] || [ ! -f "$skill" ]; then
+    fail "$p: $tpl or $skill is missing"
+    continue
+  fi
+  $GREP -E '^## .+ \(step [0-9]+[a-z]?\)$' "$tpl" | sed 's/^## //' >"$tmp/sections"
+  [ -s "$tmp/sections" ] || fail "$tpl has no '## <name> (step N)' section"
+  while IFS= read -r sec; do
+    $GREP -qF "\`$sec\`" "$skill" || fail "$skill never names the section '$sec' of $tpl"
+  done <"$tmp/sections"
+done
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails check(s) failed"
