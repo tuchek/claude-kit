@@ -1,7 +1,7 @@
 ---
 name: next
 description: Use when the user wants the next TODO item picked up and implemented, or asks what's next without naming a task
-user_invocable: true
+user-invocable: true
 ---
 
 # Next TODO Item

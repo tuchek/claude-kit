@@ -1,7 +1,7 @@
 ---
 name: autopilot
 description: Headless ticket runner. Implements one GitHub issue end to end (plan, self-review gate, implementer, review, PR) with nobody in the loop; `run.sh` in this directory launches it as `claude -p "/autopilot <issue>"`, one fresh session per ticket
-user_invocable: true
+user-invocable: true
 model: opus
 ---
 

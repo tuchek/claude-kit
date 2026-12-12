@@ -1,7 +1,7 @@
 ---
 name: push
 description: Use when the user asks to push, commit, or save current uncommitted changes without the full PR pipeline
-user_invocable: true
+user-invocable: true
 ---
 
 # Push Changes

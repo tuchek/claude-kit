@@ -1,7 +1,7 @@
 ---
 name: merge-it
 description: Merge the current branch's PR (squash) after its prerequisite PRs, promote pulse-web, and run post-merge cleanup
-user_invocable: true
+user-invocable: true
 effort: high
 ---
 
