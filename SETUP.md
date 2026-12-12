@@ -161,13 +161,13 @@ Merge the sheet's `dot-claude/settings.json` into the project's `.claude/setting
 [ -f .claude/settings.json ] || echo '{}' > .claude/settings.json
 jq --slurpfile s "$KIT/stacks/<stack>/dot-claude/settings.json" '
   .hooks.PostToolUse //= [] |
-  if any(.hooks.PostToolUse[]; .matcher == "Edit|Write|MultiEdit")
-  then .hooks.PostToolUse |= map(if .matcher == "Edit|Write|MultiEdit" then .hooks += $s[0].hooks.PostToolUse[0].hooks else . end)
+  if any(.hooks.PostToolUse[]; .matcher == "Edit|Write")
+  then .hooks.PostToolUse |= map(if .matcher == "Edit|Write" then .hooks += $s[0].hooks.PostToolUse[0].hooks else . end)
   else .hooks.PostToolUse += $s[0].hooks.PostToolUse end' \
   .claude/settings.json > .claude/settings.json.new && mv .claude/settings.json.new .claude/settings.json
 ```
 
-The result keeps one `Edit|Write|MultiEdit` matcher whose `hooks` array holds both stacks' commands. Each command reads the edited file's path from the hook's JSON on stdin (`jq -r '.tool_input.file_path'`; Claude Code sets no `$CLAUDE_FILE_PATHS`), does nothing for a file outside the project or of another type, formats the file, lints it, and exits 2 on a violation so Claude sees the output. It may hold `{{TOKEN}}`s; step 4 fills them.
+The result keeps one `Edit|Write` matcher whose `hooks` array holds both stacks' commands. Each command reads the edited file's path from the hook's JSON on stdin (`jq -r '.tool_input.file_path'`; Claude Code sets no `$CLAUDE_FILE_PATHS`), does nothing for a file outside the project or of another type, formats the file, lints it, and exits 2 on a violation so Claude sees the output. It may hold `{{TOKEN}}`s; step 4 fills them.
 
 ### 3c. Test commands and MCP
 
