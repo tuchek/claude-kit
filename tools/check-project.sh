@@ -9,7 +9,9 @@
 #      branch exists locally or on origin: the user-level skills stop without it.
 #   2. Pipeline: .claude/open-pr.md exists. With no such file, a project that has its own
 #      .claude/skills/open-pr/SKILL.md keeps it (a NOTE: the user-level skill follows it, and
-#      checks 3 and 4 leave open-pr and release out); with neither, that is a failure.
+#      checks 3 and 4 leave open-pr out); with neither, that is a failure. The same holds for
+#      /release alone: with no .claude/release.md, a project's own .claude/skills/release/SKILL.md
+#      is the release flow the user-level skill follows (a NOTE, and check 3 leaves release out).
 #   3. No .claude/skills/<name> for a name in the kit's global/skills/: the user-level skill of
 #      the same name wins, so the project's copy never runs.
 #   4. Every "## " heading of .claude/open-pr.md and .claude/release.md has the form
@@ -105,14 +107,23 @@ else
   fail "neither .claude/open-pr.md nor .claude/skills/open-pr/SKILL.md exists, so /open-pr has no project steps to read"
 fi
 
+# /release is found the same way: with no .claude/release.md, the project's own release skill is
+# the whole release flow (a release with no PR to main and no tag, for one).
+own_release=0
+if [ ! -f .claude/release.md ] && [ -f .claude/skills/release/SKILL.md ]; then
+  own_release=1
+  note "this project keeps its own /release (.claude/skills/release/SKILL.md), which the user-level skill follows"
+fi
+
 # --- 3. No project copy of a user-level skill -------------------------------
 
 for d in "$KIT"/global/skills/*/; do
   [ -d "$d" ] || continue
   n=$(basename "$d")
-  if [ "$own" = 1 ]; then
-    case $n in open-pr | release) continue ;; esac
-  fi
+  case $n in
+    open-pr) [ "$own" = 0 ] || continue ;;
+    release) [ "$own_release" = 0 ] || continue ;;
+  esac
   if [ -e ".claude/skills/$n" ] || [ -L ".claude/skills/$n" ]; then
     fail ".claude/skills/$n: the user-level skill of the same name wins, so this project copy never runs"
   fi
