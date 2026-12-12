@@ -1,6 +1,5 @@
 ---
-description: SwiftUI view conventions and confirmed gotchas
-globs:
+paths:
   - "**/*View.swift"
 ---
 

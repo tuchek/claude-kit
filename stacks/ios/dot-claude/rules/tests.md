@@ -1,7 +1,7 @@
 ---
-description: Testing conventions for Swift Testing framework
-globs:
+paths:
   - "**/Tests/**/*.swift"
+  - "**/*Tests/**/*.swift"
 ---
 
 # Testing Rules
