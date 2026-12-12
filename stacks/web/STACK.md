@@ -108,11 +108,10 @@ Add the project's own suite line, such as `node --test "worker/test/*.test.js"`,
 
 ## MCP
 
-The core `.mcp.json` carries `supabase` and `github` entries. Keep or delete:
+The core `.mcp.json` carries the `supabase` entry only: the workflows reach GitHub through the `gh` CLI, so no GitHub server is installed. Keep or delete:
 
 - `astro-docs` (astro): add `"astro-docs": { "type": "http", "url": "https://mcp.docs.astro.build/mcp" }`.
 - `supabase` (Supabase add-on): read-only, fed `{{SUPABASE_PROJECT_REF}}` and the `SUPABASE_ACCESS_TOKEN` environment variable. Delete it without Supabase.
-- `github`: the workflows use the `gh` CLI, so delete it unless the user wants the server.
 
 The file holds only `${VAR}` substitutions, never a secret: the variables come from the shell or from the `env` block of the gitignored `.claude/settings.local.json`.
 

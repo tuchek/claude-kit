@@ -172,7 +172,7 @@ The result keeps one `Edit|Write` matcher whose `hooks` array holds both stacks'
 ### 3c. Test commands and MCP
 
 - **`.claude/test-commands`**: replace its last line, the `[kit: ...]` marker, with the sheet's `## Test commands` lines, one command per line. Each runs exactly as written. A sheet's line may hold a fill-in (`[kit: scheme]`) or a `{{TOKEN}}`: fill them here, with the values from step 1. For each runner that takes a test filter, a line with a single `<filter>` placeholder is allowed; it takes one test name, suite or path and nothing else. With two sheets, the app's lines come first. In a project that already had the file (step 2), append the sheet's lines instead and leave its other lines alone. If the file is being skipped (3a), do nothing.
-- **`.mcp.json`**: follow the sheet's `## MCP`. With no instruction, keep `github`, and keep `supabase` only if the project uses Supabase, in its own `supabase/` folder or through a companion backend repo (`{{SUPABASE_PROJECT_REF}}` is then filled in step 4); otherwise delete the entry. Add the entries the sheet gives. If no server is left, delete `.mcp.json`. In a project that already had a `.mcp.json`, add the entries to its `mcpServers` and touch nothing else.
+- **`.mcp.json`**: follow the sheet's `## MCP`. With no instruction, keep `supabase` only if the project uses Supabase, in its own `supabase/` folder or through a companion backend repo (`{{SUPABASE_PROJECT_REF}}` is then filled in step 4); otherwise delete the entry. The core carries no GitHub server: the workflows reach GitHub through the `gh` CLI. Add the entries the sheet gives. If no server is left, delete `.mcp.json`. In a project that already had a `.mcp.json`, add the entries to its `mcpServers` and touch nothing else.
 
 ### 3d. Slots
 
@@ -343,7 +343,7 @@ Commit what the install wrote as `chore: add claude setup from claude-kit`, on t
 Then tell the user:
 
 - Setup is done and committed on the integration branch, not pushed. Restart the Claude Code session so the new CLAUDE.md, rules, skills and hook load.
-- What they must do: the tools you could not install, the `/plugin ...` lines, the environment variables `.mcp.json` reads (`SUPABASE_ACCESS_TOKEN`, `GITHUB_PERSONAL_ACCESS_TOKEN`), running the memory-symlink script if you copied it.
+- What they must do: the tools you could not install, the `/plugin ...` lines, the environment variable the `supabase` entry in `.mcp.json` reads (`SUPABASE_ACCESS_TOKEN`), running the memory-symlink script if you copied it.
 - Which of the project's own files you kept instead of the kit's.
 - Where you made a judgment call a person should look at (the "Design constraints" section, the CI line, a slot you wrote yourself in the no-sheet case).
 

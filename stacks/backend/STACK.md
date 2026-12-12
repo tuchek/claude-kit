@@ -84,7 +84,7 @@ None by default: this sheet ships no lines, and the installer removes the `.clau
 
 ## MCP
 
-Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once. The `github` entry is not this sheet's to decide: keep what the app sheet or SETUP's default leaves.
+Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once.
 
 ## After setup
 
