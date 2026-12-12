@@ -5,10 +5,10 @@ Portable Claude Code setup: a stack-neutral project core, one sheet per stack, s
 - `template/`: the core every project gets: a CLAUDE.md skeleton (`CLAUDE.template.md`) and the project's part of the shipping skills, `open-pr.md`, `release.md` and `test-commands` (in `dot-claude/`), plus `.mcp.json` and an `agent_docs/` skeleton. Stack-specific parts are named slots that the sheets fill. The skills that read those files, `/open-pr`, `/release` and `/show-todo`, are user-level and live in `global/skills/`
 - `stacks/<stack>/`: one folder per stack, `ios`, `web`, `backend` (Supabase) and `android`. `STACK.md` is the sheet, with the stack's detection, commands, slot content, tool installs and MCP entries. Beside it: the stack's format-and-lint hook, rules, agents and skills. Android is new and unproven until a live repo uses it
 - `packs/`: vendored skill packs, `supabase-pentest/` and `vercel-web/`
-- `global/`: snapshot of `~/.claude` (global CLAUDE.md, settings, hooks, the user-level workflow skills in `global/skills/` and subagents in `global/agents/`) for new-machine setup
+- `global/`: snapshot of `~/.claude` (global CLAUDE.md, settings, hooks, the user-level workflow skills in `global/skills/` and subagents in `global/agents/`) for new-machine setup. The global CLAUDE.md is stored as `global/CLAUDE.global.md`, because under its live name it would load as project instructions in any session that reads a file under `global/`; the two machine scripts map the name
 - `SETUP.md`: the playbook Claude executes; humans don't need to read it
 - `CLAUDE.md`: the kit's own instructions for sessions working in this repo
-- `tools/`: `check.sh` checks the kit's contract, `snapshot.sh` and `restore.sh` move the machine config between `~/.claude` and `global/`, `cold-install.sh` has a headless Claude install the kit into a scratch repo and checks the result, `usage.py` measures token use (below)
+- `tools/`: `check.sh` checks the kit's contract, `check-project.sh` checks an installed project against it (run it in the project's root: it reads the project and writes nothing), `snapshot.sh` and `restore.sh` move the machine config between `~/.claude` and `global/`, `cold-install.sh` has a headless Claude install the kit into a scratch repo and checks the result, `usage.py` measures token use (below)
 
 Nothing under `template/`, `stacks/` or `packs/` is named `.claude` or `CLAUDE.md`: Claude Code loads those names from any subdirectory a session reads, so the payload is stored as `dot-claude/` and `CLAUDE.template.md` and SETUP.md maps the names when it copies.
 
@@ -24,7 +24,7 @@ Claude clones the kit, detects the stack, copies the core and the stack's files,
 
 ## Maintain
 
-Machine config (workflow skills, subagents, hooks, the global CLAUDE.md, settings): a quick fix goes live in `~/.claude` first and `tools/snapshot.sh` captures it into `global/`; a reviewed change is made in `global/` and `tools/restore.sh --replace` installs it after the merge. `tools/snapshot.sh --check` lists what differs. Per-project skills, rules, hooks: improve in a live project, copy back here, re-genericize, and put each piece in its place: shared wording in `template/`, stack wording in the sheet's slot, a lesson in the stack's rules. Run `tools/check.sh` before every commit, and `tools/cold-install.sh <ios|web|backend|android>` after a change to SETUP.md's steps or to how a sheet is applied (a real run is billed, up to $5). See "Keeping the kit fresh" in SETUP.md.
+Machine config (workflow skills, subagents, hooks, the global CLAUDE.md, settings): a quick fix goes live in `~/.claude` first and `tools/snapshot.sh` captures it into `global/`; a reviewed change is made in `global/` and `tools/restore.sh --replace` installs it after the merge. `tools/snapshot.sh --check` lists what differs. Per-project skills, rules, hooks: improve in a live project, copy back here, re-genericize, and put each piece in its place: shared wording in `template/`, stack wording in the sheet's slot, a lesson in the stack's rules. Run `tools/check.sh` before every commit, `tools/check-project.sh` in a project after changing its `.claude/` files or `CLAUDE.md`, and `tools/cold-install.sh <ios|web|backend|android>` after a change to SETUP.md's steps or to how a sheet is applied (a real run is billed, up to $5). See "Keeping the kit fresh" in SETUP.md.
 
 ## Measure
 
@@ -32,9 +32,16 @@ Machine config (workflow skills, subagents, hooks, the global CLAUDE.md, setting
 
 ### Trying Code Mode
 
-Code Mode (experimental, Claude Code 2.1.323 or later) has Claude write one script that makes many tool calls, which cuts the round trips that each re-read the whole context. Nothing in this kit turns it on. Start a trial per shell with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude`. It runs only in an interactive terminal session: a headless `claude -p` run with the switch set gets the normal tool list (checked on 2.1.332, 30 Nov 2026), so autopilot is unaffected.
+Code Mode (experimental, Claude Code 2.1.323 or later) has Claude write one script that makes many tool calls, which cuts the round trips that each re-read the whole context. Nothing in this kit turns it on. Start a trial per shell with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude` and choose "Yes, turn on Code Mode" in the dialog the session opens with: its default answer starts without it. It runs only in an interactive terminal session: a headless `claude -p` run with the switch set gets the normal tool list (checked on 2.1.332, 30 Nov 2026), so autopilot is unaffected.
 
-The docs say an agent with a `tools` list needs `REPL` in it to use Code Mode, so `Explore`, `tests`, `docs` and `second-opinion` stay out and the tests guard keeps working. They do not say what an agent without a list does, which is the implementer's case, or whether a script's edits fire hooks matched on `Edit` or `Write`. Check that once before using it in a repo whose PostToolUse hook formats or lints edited files:
+The docs say an agent with a `tools` list needs `REPL` in it to use Code Mode, so `Explore`, `tests`, `docs` and `second-opinion` stay out and the tests guard keeps working. Two things they do not say were checked in a scratch repo on 2.1.346 (12 Dec 2026), with a hook that logged every tool call:
+
+- **Hooks matched on `Edit` or `Write` still fire.** Each call a script makes reaches PreToolUse and PostToolUse under its own name (`Read`, `Edit`, `Write`, `Bash`, `Agent`), next to one `REPL` event for the script. A PostToolUse hook with the matcher `Edit|Write` ran for an edit and for a new file, with the file in `tool_input.file_path`, so a project's format-and-lint hook needs no change.
+- **An agent without a `tools` list works in Code Mode too.** The general-purpose agent, launched from a Code Mode session, made its edit through `REPL`, and the edit fired the same hooks. The implementer has no `tools` list either; it was not run itself.
+
+The opening dialog names two limits: in auto mode the safety check reads each script once, before it runs, and not each tool call the script then makes, and Claude in Chrome and computer use are off.
+
+Code Mode may change in any release, so repeat the check after an update, before relying on a format hook:
 
 1. In a scratch repo, save this as `hooks.json` and start `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude --settings hooks.json`:
 
@@ -48,4 +55,4 @@ The docs say an agent with a `tools` list needs `REPL` in it to use Code Mode, s
 2. Ask it to add a line to a file, replace a word in that file and run `ls`.
 3. Read `/tmp/codemode-hooks.jsonl`. `Edit` or `Write` lines mean hooks matched on those names still fire. Only `REPL` and `Bash` lines mean a script's edits skip them, so repos with a format hook stay out of Code Mode until the hook also handles `REPL`.
 
-Then run a few `/implement` tasks with it and compare the `cm` rows of `usage.py` with the others. The `cm` mark looks for a tool call named `REPL`, the name the docs give, and has not yet met a real Code Mode transcript.
+Then run a few `/implement` tasks with it and compare the `cm` rows of `usage.py` with the others. The `cm` mark looks for a tool call named `REPL`, the name the docs give and the hook payloads carry, and has not yet met an implementer run in Code Mode.

@@ -13,14 +13,14 @@ This skill is user-level and runs in any project. Promotes the integration branc
 Find the project's release flow before anything else, and stop at the first case that holds:
 
 1. **`.claude/release.md` exists**: read it in full, then carry on below with step 1.
-2. **No `.claude/release.md`, but `.claude/skills/release/SKILL.md` exists** (a project from an older install): read that file and follow it as the whole release flow. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
+2. **No `.claude/release.md`, but `.claude/skills/release/SKILL.md` exists** (a project from an older install, or one that ships its own way): read that file and follow it as the whole release flow. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
 3. **Neither exists**: stop and say the project has no release flow.
 
 With a `.claude/release.md`, these hold for every step:
 
 - **Integration branch**: the branch in "PRs target `<branch>`" in the project `CLAUDE.md`. If absent: `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`). Below, `<integration>` stands for it.
 - **TODO path**: the path in the TODO line of the project `CLAUDE.md` ("lives at `<path>`"), relative to the repo root. Below, `<TODO path>` stands for it.
-- **Project sections**: the file's sections are named after the steps they belong to (`## Audit (step 4)`). Steps 1, 2, 4 and 8 run their section. A step with no section does not apply: skip it and keep the numbers.
+- **Project sections**: the file's sections are named after the steps they belong to (`## Audit (step 4)`). Steps 1, 2, 4 and 8 run their section. Step 4 is its section and nothing else: with no section it does not apply, so skip it and keep the numbers. Steps 1, 2 and 8 have text of their own, which runs in every project: a missing section only takes away what the project would add.
 
 If a statement this skill needs is missing, stop and tell the user which line to add to `CLAUDE.md`.
 

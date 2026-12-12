@@ -3,7 +3,8 @@
 #
 #   tools/restore.sh [--replace] [--dry-run]
 #
-# The units are CLAUDE.md, each hooks/*.sh, each skills/<name>/ folder, each agents/*.md
+# The units are CLAUDE.md (kept in global/ as CLAUDE.global.md, so that it does not load as
+# project instructions there; it is installed as CLAUDE.md), each hooks/*.sh, each skills/<name>/ folder, each agents/*.md
 # and settings.json. For each one:
 #   missing on this machine  installed
 #   identical                skipped
@@ -67,23 +68,35 @@ backup_unit() {
   mv "$CFG/$1" "$to"
 }
 
+# The path of a unit inside global/: CLAUDE.md is stored there as CLAUDE.global.md.
+src_of() {
+  case $1 in
+    CLAUDE.md) echo CLAUDE.global.md ;;
+    *) echo "$1" ;;
+  esac
+}
+
 # Copies a unit from global/ into the config folder: a file, or a folder's contents.
 copy_unit() {
-  if [ -d "$GLOBAL/$1" ]; then
+  local src
+  src=$GLOBAL/$(src_of "$1")
+  if [ -d "$src" ]; then
     mkdir -p "$CFG/$1"
-    cp -R "$GLOBAL/$1/." "$CFG/$1/"
+    cp -R "$src/." "$CFG/$1/"
   else
     mkdir -p "$(dirname "$CFG/$1")"
-    cp "$GLOBAL/$1" "$CFG/$1"
+    cp "$src" "$CFG/$1"
   fi
 }
 
 # True when the live unit matches global/'s copy. Editor and cache junk does not count.
 unit_same() {
-  if [ -d "$GLOBAL/$1" ]; then
-    diff -rq -x .DS_Store -x __pycache__ "$GLOBAL/$1" "$CFG/$1" >/dev/null 2>&1
+  local src
+  src=$GLOBAL/$(src_of "$1")
+  if [ -d "$src" ]; then
+    diff -rq -x .DS_Store -x __pycache__ "$src" "$CFG/$1" >/dev/null 2>&1
   else
-    cmp -s "$GLOBAL/$1" "$CFG/$1"
+    cmp -s "$src" "$CFG/$1"
   fi
 }
 
@@ -179,7 +192,7 @@ do_settings() {
   rm -f "$want"
 }
 
-[ -f "$GLOBAL/CLAUDE.md" ] && do_unit CLAUDE.md
+[ -f "$GLOBAL/CLAUDE.global.md" ] && do_unit CLAUDE.md
 for f in "$GLOBAL"/hooks/*.sh; do
   [ -f "$f" ] && do_unit "hooks/$(basename "$f")"
 done

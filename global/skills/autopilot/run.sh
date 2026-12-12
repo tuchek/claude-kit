@@ -4,7 +4,7 @@
 # match: autopilot:pr, or autopilot:blocked plus the reason as a comment.
 # Usage: run.sh [-C <repo>] <issue>...   (default repo: the current directory)
 # AUTOPILOT_ARGS adds flags to claude, split on whitespace (no quoted values), e.g.
-# AUTOPILOT_ARGS="--max-budget-usd 15 --max-turns 200". Logs go to
+# AUTOPILOT_ARGS="--max-budget-usd 15 --effort high". Logs go to
 # ~/.claude/autopilot-logs/<repo>-<N>-<timestamp>.log. Exits 0 only if every ticket
 # opened a PR; a run that leaves the tree dirty stops the batch.
 

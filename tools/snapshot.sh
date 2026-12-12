@@ -6,7 +6,10 @@
 #                               live copy differs from global/, or "no drift"; exit 1 on drift
 #
 # What goes where (SETUP.md, "Updating the snapshot"):
-#   CLAUDE.md             copied
+#   CLAUDE.md             copied as global/CLAUDE.global.md: under its live name the file
+#                         would load as project instructions in every session that reads a
+#                         file under global/, so only the copy carries another name. The
+#                         output still calls it CLAUDE.md, the config's name
 #   settings.json         through jq, without "autoMode" (machine-local notes) and with
 #                         "model" kept at the value global/settings.json already has: the
 #                         model belongs to the machine, so a snapshot never carries it
@@ -51,12 +54,12 @@ for p in hooks skills agents; do
 done
 
 # build <dest>: lays the snapshot of the live config out under <dest>, which holds
-# CLAUDE.md, settings.json, hooks/, skills/ and agents/.
+# CLAUDE.global.md, settings.json, hooks/, skills/ and agents/.
 build() {
   local dest=$1 model
   mkdir -p "$dest/hooks" "$dest/skills" "$dest/agents"
 
-  cp "$CFG/CLAUDE.md" "$dest/CLAUDE.md"
+  cp "$CFG/CLAUDE.md" "$dest/CLAUDE.global.md"
 
   # Read the model before anything is written: <dest> may be global/ itself.
   model=""
@@ -87,7 +90,7 @@ build "$stage"
 paths=$(
   {
     (cd "$stage" && find . -type f ! -name .DS_Store ! -path '*/__pycache__/*')
-    (cd "$GLOBAL" && find CLAUDE.md settings.json hooks skills agents -type f ! -name .DS_Store ! -path '*/__pycache__/*' 2>/dev/null)
+    (cd "$GLOBAL" && find CLAUDE.global.md settings.json hooks skills agents -type f ! -name .DS_Store ! -path '*/__pycache__/*' 2>/dev/null)
   } | sed 's|^\./||' | sort -u
 )
 
@@ -101,19 +104,22 @@ while IFS= read -r p; do
   esac
   live=$stage/$p
   snap=$GLOBAL/$p
+  # global/ stores the config's CLAUDE.md as CLAUDE.global.md; the lines name the config's file.
+  shown=$p
+  [ "$p" = CLAUDE.global.md ] && shown=CLAUDE.md
   if [ ! -f "$live" ]; then
-    echo "drift: $p (only in global/)"
+    echo "drift: $shown (only in global/)"
     drift=1
   elif [ ! -f "$snap" ]; then
-    echo "drift: $p (only in the live config)"
+    echo "drift: $shown (only in the live config)"
     drift=1
   elif [ "$p" = settings.json ]; then
     [ "$(jq -S . "$live")" = "$(jq -S . "$snap")" ] || {
-      echo "drift: $p"
+      echo "drift: $shown"
       drift=1
     }
   elif ! cmp -s "$live" "$snap"; then
-    echo "drift: $p"
+    echo "drift: $shown"
     drift=1
   fi
 done <<EOF

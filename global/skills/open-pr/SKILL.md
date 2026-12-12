@@ -14,13 +14,13 @@ This skill is user-level and runs in any project. The steps and their order are 
 Find the project's pipeline before anything else, and stop at the first case that holds:
 
 1. **`.claude/open-pr.md` exists**: read it in full, then carry on below with step 1.
-2. **No `.claude/open-pr.md`, but `.claude/skills/open-pr/SKILL.md` exists** (a project from an older install): read that file and follow it as the whole pipeline. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
+2. **No `.claude/open-pr.md`, but `.claude/skills/open-pr/SKILL.md` exists** (a project from an older install, or one that ships its own way): read that file and follow it as the whole pipeline. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
 3. **Neither exists**: run step 1, then the lint, build and test commands from the project `CLAUDE.md`, review the diff inline against `.claude/rules/` (when the project has it), then step 9 and step 11, and step 10 only when a `CHANGELOG.md` exists. Say in the PR body that the project has no `.claude/open-pr.md`, so only these checks ran. Run no other step below.
 
 With a `.claude/open-pr.md`, these hold for every step:
 
 - **Integration branch**: the branch in "PRs target `<branch>`" in the project `CLAUDE.md`. If absent: `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`). Below, `<integration>` stands for it.
-- **Project sections**: the file's sections are named after the steps they belong to (`## Lint (step 2)`). A step runs its section. A step with no section does not apply: skip it and keep the numbers.
+- **Project sections**: the file's sections are named after the steps they belong to (`## Lint (step 2)`). A step runs its section. Steps 2 to 5 and 6b are their section and nothing else: with no section the step does not apply, so skip it and keep the numbers. Steps 1, 8 and 9 have text of their own, which runs in every project: a missing section only takes away what the project would add.
 - **Arguments**: what `/open-pr` is given means what the file's opening paragraph says (an argument a step takes, a step the project drops).
 
 If a statement this skill needs is missing, stop and tell the user which line to add to `CLAUDE.md`.
