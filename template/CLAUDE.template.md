@@ -35,6 +35,7 @@ Follow the global workflow in `~/.claude/CLAUDE.md`. Project-specific additions:
 - **PRs target `{{DEFAULT_BRANCH}}`**: always use `gh pr create --base {{DEFAULT_BRANCH}}`
 - **Update project state**: CHANGELOG and doc updates ride in the PR via `/open-pr`; `/post-merge` syncs, prunes the TODO, and updates the project memory
 - **TODO**: lives at `{{TODO_PATH}}`, update the `{{TODO_SECTION}}` section there
+- **Shipping**: `/open-pr` and `/release` are user-level skills. This project's steps for them are in `.claude/open-pr.md` and, when the project releases, `.claude/release.md`: change a command, auditor or checklist there, not in the skill
 
 ## Skills to invoke before planning
 [kit: slot claude.pre-plan]
@@ -72,8 +73,8 @@ Architecture rules live in `.claude/rules/*.md` (auto-loaded as project instruct
 - `TODO(4)`: Question / needs investigation
 
 ## Release Workflow
-[kit: delete this section when the project has no `/release` skill]
-Releases run through `/release`: the version source, the merge gates and the distribution steps all live in that skill.
+[kit: delete this section when `.claude/release.md` is absent]
+Releases run through `/release`. The version source, the audit suite and the distribution checklist live in `.claude/release.md`; the gates and their order are the skill's.
 
 ## Code Quality Tools
 [kit: slot claude.quality]
