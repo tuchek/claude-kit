@@ -378,22 +378,21 @@ Run it before every commit; see the root `CLAUDE.md` for how changes to the kit 
 
 ## New machine restore
 
-`global/` is a snapshot of `~/.claude` (machine-level config). To set up a fresh machine:
+`global/` is a snapshot of the machine-level config in `~/.claude`. To set up a fresh machine:
 
-1. Copy contents: `global/CLAUDE.md`, `global/settings.json` → `~/.claude/`; `global/hooks/` → `~/.claude/hooks/`; `global/skills/` → `~/.claude/skills/`; `global/agents/` → `~/.claude/agents/`
+1. From the kit checkout, run `tools/restore.sh`. It installs what the machine lacks (`CLAUDE.md`, `settings.json`, each hook, each skill folder, each agent), skips what is identical, and keeps whatever of yours differs, naming it on a `kept yours:` line, so it never clobbers a config that already exists. Nothing the kit lacks is deleted. `--replace` moves a differing unit to `backups/kit-<timestamp>/` in the config folder and installs the kit's copy; your `model` and `autoMode` in `settings.json` stay. `--dry-run` prints what would happen and writes nothing. `CLAUDE_CONFIG_DIR` points it at another config folder.
 2. Install dependencies the hooks/statusline need: `brew install jq gh` (and `gh auth login`). Then the tools of the stacks you work on, because a project's format-and-lint hook does nothing without them:
    - iOS: `brew install swiftformat swiftlint`
    - Backend (Supabase): `brew install deno supabase`
    - Android: `brew install ktlint` (it pulls in `openjdk`); the Android SDK comes with Android Studio, with `ANDROID_HOME` pointing at it
    - Web: nothing machine-wide; the hook runs the project's own Prettier and ESLint from `node_modules/.bin`, so run `npm ci` (or the project's equivalent) in each project
-3. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; add the missing marketplace registrations):
-   - `claude plugin marketplace add CharlesWiltgen/Axiom` (axiom)
-   - `claude plugin marketplace add DietrichGebert/ponytail` (ponytail)
+3. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; these shell lines register the marketplaces and install the plugins):
+   - `claude plugin marketplace add CharlesWiltgen/Axiom` (axiom), then `claude plugin install axiom@axiom-marketplace`
+   - `claude plugin marketplace add DietrichGebert/ponytail` (ponytail), then `claude plugin install ponytail@ponytail`
    - `claude plugin marketplace add alirezarezvani/claude-skills` (claude-code-skills)
-   - Then in Claude Code: `/plugin install axiom@axiom-marketplace`, `/plugin install ponytail@ponytail`
-   - Optional, for Android work: in Claude Code, `/plugin marketplace add android/skills`, then `/plugin install android-skills@android-skills`
-4. **Touch Bar hooks are optional**: the SessionStart launch hook opens `~/Applications/ClaudeTouchBar.app` (built from `~/Desktop/Repos/ClaudeTouchBar`), and the Notification hook, `statusLine` and `subagentStatusLine` run scripts inside its bundle. On machines without the app, remove those two hook entries and both status lines from `settings.json`, and keep `session-start-scan.sh`.
-5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. The Pulse repos keep their memory in the repo (`memory/`) and link the harness dir to it with the template's `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning. Running it again is safe: it keeps a correct link, replaces a link to another folder, and backs up a real folder under a dated name.
+   - Optional, for Android work: `claude plugin marketplace add android/skills`, then `claude plugin install android-skills@android-skills`
+4. Touch Bar hooks are optional: without `~/Applications/ClaudeTouchBar.app` (or the path in `CLAUDE_KIT_TOUCHBAR_APP`), `tools/restore.sh` leaves out every hook, status line, plugin and marketplace entry of `settings.json` that names it.
+5. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. A repo that keeps its memory in the repo (`memory/`) links the harness dir to it with the template's `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning. Running it again is safe: it keeps a correct link, replaces a link to another folder, and backs up a real folder under a dated name.
 6. No effort alias: `settings.json` persists `high` per model (`modelSettings`), and `--effort` or `CLAUDE_CODE_EFFORT_LEVEL` would override it, the env var even over agent `effort` fields. Leave `~/.zshrc` without one.
 7. `second-opinion` runs on Fable, so its first request on a new machine may show the usage-credits consent prompt.
 
@@ -402,9 +401,11 @@ Run it before every commit; see the root `CLAUDE.md` for how changes to the kit 
 When `~/.claude` config changes meaningfully (new hook, new global rule), refresh `global/` from the live files and push:
 
 ```bash
-cp ~/.claude/CLAUDE.md global/
-jq 'del(.autoMode)' ~/.claude/settings.json > global/settings.json   # autoMode holds machine-local environment notes
-cp ~/.claude/hooks/*.sh global/hooks/
-rsync -a --exclude synced ~/.claude/skills/ global/skills/   # synced/ holds the claude.ai account skills
-rsync -a --delete ~/.claude/agents/ global/agents/   # --delete drops an agent removed from the live config
+tools/snapshot.sh
 ```
+
+It copies `CLAUDE.md`, writes `settings.json` through jq, and syncs `hooks/*.sh`, `skills/` and `agents/` (an entry removed from the live config is removed here). `synced/` in `skills/` holds the claude.ai account skills and stays out. Two keys of `settings.json` belong to the machine and never travel: `autoMode` holds machine-local environment notes and is left out, and `model` keeps the value `global/settings.json` already has, whatever model the live config selects. `CLAUDE_CONFIG_DIR` points the script at another config folder.
+
+`tools/snapshot.sh --check` changes nothing: it prints one `drift:` line per path whose live copy differs from `global/`, or `no drift`, and exits 1 on drift. Run it after `tools/restore.sh --replace` to confirm the machine matches the kit.
+
+The flow also runs the other way. A reviewed change is made in `global/`, ships through a PR, and `tools/restore.sh --replace` installs it on the machine after the merge.
