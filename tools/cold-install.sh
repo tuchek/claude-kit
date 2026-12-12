@@ -7,15 +7,15 @@
 # package; web: the static flavor; backend: a Supabase folder; android: a Gradle project), on main
 # plus development (backend: main only), and runs `claude -p` in it with a prompt that says to
 # follow SETUP.md, gives the answers SETUP would ask a user for and forbids system and plugin
-# installs. Then it checks the result without trusting the reply: the install commit exists, the
-# files of the project layout exist, SETUP step 7's greps print nothing, the JSON parses, no
-# symlink is broken and the tree is clean. It prints each check, the reply's "## Guesses"
-# section, the cost and the scratch path, and exits 1 when a check failed.
+# installs. Then it checks the result without trusting the reply: tools/check-project.sh passes
+# in the scratch repo (the contract every installed project must meet, SETUP.md step 7), the
+# install commit exists, the files of the project layout exist and the tree is clean. It prints
+# each check, the reply's "## Guesses" section, the cost and the scratch path, and exits 1 when a
+# check failed.
 #
 # COLD_INSTALL_ARGS adds flags to claude, split on whitespace (no quoted values), e.g.
 # COLD_INSTALL_ARGS="--permission-mode acceptEdits" when the user's settings do not already let
-# claude run shell commands headless. A real run is billed, up to --max-budget-usd 5. The greps
-# below are copied from SETUP.md step 7 (check 2): change both together.
+# claude run shell commands headless. A real run is billed, up to --max-budget-usd 5.
 #
 # Only total_cost_usd is a confirmed field of claude's JSON result. The others are read
 # defensively and print as "unknown" when absent.
@@ -241,28 +241,13 @@ else
   [ -z "$present" ] || bad "present, though this layout has none:$present"
 fi
 
-# SETUP.md step 7, check 2, copied exactly. Each must print nothing.
-tokens=$(/usr/bin/grep -rnE --exclude-dir=worktrees '\{\{[A-Z][A-Z0-9_]*\}\}' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null || true)
-markers=$(/usr/bin/grep -rn --exclude-dir=worktrees -F '[kit:' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null || true)
-nones=$(/usr/bin/grep -rnx 'none' CLAUDE.md .claude/open-pr.md .claude/release.md .claude/skills 2>/dev/null || true)
-if [ -z "$tokens" ]; then pass "no {{TOKEN}} left"; else bad "tokens left:
-$tokens"; fi
-if [ -z "$markers" ]; then pass "no [kit:] marker left"; else bad "markers left:
-$markers"; fi
-if [ -z "$nones" ]; then pass "no stray 'none' left"; else bad "stray none:
-$nones"; fi
-
-# SETUP.md step 7, check 3: the JSON files that exist parse.
-json_bad=""
-for f in .claude/settings.json .mcp.json; do
-  [ ! -f "$f" ] || jq empty "$f" 2>/dev/null || json_bad="$json_bad $f"
-done
-if [ -z "$json_bad" ]; then pass "the JSON files parse"; else bad "does not parse:$json_bad"; fi
-
-# SETUP.md step 7, check 1: every symlink resolves.
-broken=$(find -L .claude/skills -type l 2>/dev/null || true)
-if [ -z "$broken" ]; then pass "no broken symlink"; else bad "broken symlinks:
-$broken"; fi
+# SETUP.md step 7's first check, run from the scratch repo as the installer is told to run it:
+# tokens, markers and stray none, the JSON files, broken symlinks, the pipeline sections, the
+# rules and the hook matcher. Its output is printed, its exit status is one line here.
+check_status=0
+check_out=$("$KIT/tools/check-project.sh" 2>&1) || check_status=$?
+printf '%s\n' "$check_out" | sed 's/^/  check-project: /'
+if [ "$check_status" = 0 ]; then pass "tools/check-project.sh passes"; else bad "tools/check-project.sh failed (exit $check_status), see its output above"; fi
 
 dirty=$(git status --porcelain)
 if [ -z "$dirty" ]; then pass "the tree is clean"; else bad "the tree is not clean:
