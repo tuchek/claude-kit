@@ -45,6 +45,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'POST-COMPACTION REMINDER: the context was just compacted. Re-read memory/MEMORY.md, do NOT auto-resume, ask the user what to work on.'"
+          }
+        ]
       }
     ],
     "Notification": [
@@ -54,17 +63,6 @@
           {
             "type": "command",
             "command": "bash ~/Applications/ClaudeTouchBar.app/Contents/Resources/notify.sh"
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "echo 'POST-COMPACTION REMINDER: Re-read memory/MEMORY.md, run git status, do NOT auto-resume, ask user what to work on.'"
           }
         ]
       }
