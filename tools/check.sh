@@ -24,8 +24,9 @@
 #  11. Pipeline sections: every "## <name> (step N)" heading of template/dot-claude/
 #      open-pr.md and release.md is named by the user-level skill that reads it.
 #  12. Project checker: tools/check-project.sh (what an installed project must pass) fails on
-#      the unfilled template copied into a temp repo, passes on a minimal filled project, and
-#      fails again once that project holds .claude/skills/implement/.
+#      the unfilled template copied into a temp repo, passes on a minimal filled project,
+#      still passes when that project keeps its own release skill, and fails once it holds
+#      .claude/skills/implement/.
 #
 # Needs jq and git, and rsync for check 10. Prints one line per failure and exits 1 when
 # anything failed.
@@ -364,6 +365,14 @@ printf '%s\n' '# CLAUDE.md: Demo' '' '## How to work' '- **PRs target `main`**: 
 printf '%s\n' '# /open-pr steps for this project' '' '## Lint (step 2)' '' 'Run the linter on the changed files.' >"$pdir/.claude/open-pr.md"
 if ! tools/check-project.sh "$pdir" >"$tmp/project.out" 2>&1 || [ "$(tail -n 1 "$tmp/project.out")" != "project checks passed" ]; then
   fail "tools/check-project.sh rejects a minimal filled project: $(tr '\n' ' ' <"$tmp/project.out")"
+fi
+
+# A project may keep its own release skill: with no .claude/release.md the user-level skill
+# follows it, so the checker must accept it.
+mkdir -p "$pdir/.claude/skills/release"
+printf '%s\n' '---' 'name: release' '---' >"$pdir/.claude/skills/release/SKILL.md"
+if ! tools/check-project.sh "$pdir" >"$tmp/project.out" 2>&1 || [ "$(tail -n 1 "$tmp/project.out")" != "project checks passed" ]; then
+  fail "tools/check-project.sh rejects a project that keeps its own release skill and has no .claude/release.md: $(tr '\n' ' ' <"$tmp/project.out")"
 fi
 
 mkdir -p "$pdir/.claude/skills/implement"
