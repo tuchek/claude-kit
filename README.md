@@ -2,7 +2,7 @@
 
 Portable Claude Code setup: a stack-neutral project core, one sheet per stack, skill packs, and a snapshot of the global config for a new machine.
 
-- `template/`: the core every project gets: a CLAUDE.md skeleton (`CLAUDE.template.md`), `/open-pr`, `/release` and `/show-todo` skills and `test-commands` (in `dot-claude/`), `.mcp.json`, an `agent_docs/` skeleton. Stack-specific parts are named slots that the sheets fill
+- `template/`: the core every project gets: a CLAUDE.md skeleton (`CLAUDE.template.md`) and the project's part of the shipping skills, `open-pr.md`, `release.md` and `test-commands` (in `dot-claude/`), plus `.mcp.json` and an `agent_docs/` skeleton. Stack-specific parts are named slots that the sheets fill. The skills that read those files, `/open-pr`, `/release` and `/show-todo`, are user-level and live in `global/skills/`
 - `stacks/<stack>/`: one folder per stack, `ios`, `web`, `backend` (Supabase) and `android`. `STACK.md` is the sheet, with the stack's detection, commands, slot content, tool installs and MCP entries. Beside it: the stack's format-and-lint hook, rules, agents and skills. Android is new and unproven until a live repo uses it
 - `packs/`: vendored skill packs, `supabase-pentest/` and `vercel-web/`
 - `global/`: snapshot of `~/.claude` (global CLAUDE.md, settings, hooks, the user-level workflow skills in `global/skills/` and subagents in `global/agents/`) for new-machine setup

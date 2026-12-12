@@ -44,7 +44,7 @@ Branch off the integration branch as `<type>/<N>-<slug>`. Launch the `implemente
 
 ## 6. Ship
 
-Invoke `/open-pr`. The PR body's first line is `Closes #<N>`, and the body ends with the plan's Gate section under `## Autopilot`, so the morning reviewer sees what was decided alone. Without a project `/open-pr`: run the CLAUDE.md lint, build and test commands, push, and `gh pr create --base <integration branch>` with that body. A step that fails twice is `blocked: <step>: <error>`.
+Invoke `/open-pr`. The PR body's first line is `Closes #<N>`, and the body ends with the plan's Gate section under `## Autopilot`, so the morning reviewer sees what was decided alone. The skill covers a project that has no `.claude/open-pr.md`. A step that fails twice is `blocked: <step>: <error>`.
 
 ## 7. Last Line
 

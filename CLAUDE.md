@@ -1,7 +1,7 @@
 # CLAUDE.md: claude-kit
 
 ## What
-A portable Claude Code setup, not an app. `template/` is a stack-neutral core (a CLAUDE.md skeleton, `/open-pr`, `/release`, `/show-todo`) with 14 named slots. `stacks/<ios|web|backend|android>/STACK.md` is the sheet that fills them, with the stack's hook, rules, agents and skills beside it. `packs/` holds vendored skill packs, `global/` snapshots `~/.claude`, `SETUP.md` is the playbook Claude follows to install the kit into a project, and `tools/` holds `check.sh`, `snapshot.sh`, `restore.sh`, `cold-install.sh` and `usage.py`.
+A portable Claude Code setup, not an app. `template/` is a stack-neutral core (a CLAUDE.md skeleton plus the project's `.claude/open-pr.md` and `.claude/release.md`, which the user-level `/open-pr` and `/release` in `global/skills/` read) with 14 named slots. `stacks/<ios|web|backend|android>/STACK.md` is the sheet that fills them, with the stack's hook, rules, agents and skills beside it. `packs/` holds vendored skill packs, `global/` snapshots `~/.claude`, `SETUP.md` is the playbook Claude follows to install the kit into a project, and `tools/` holds `check.sh`, `snapshot.sh`, `restore.sh`, `cold-install.sh` and `usage.py`.
 
 ## Invariants (`tools/check.sh` enforces them)
 - **Inert names**: nothing under `template/`, `stacks/` or `packs/` is named `.claude` or `CLAUDE.md`, and nothing there is a symlink. Claude Code loads those names from any subdirectory a session reads, so the payload is stored as `dot-claude/` and `CLAUDE.template.md` and SETUP.md maps the names at copy time. This root `CLAUDE.md` is live on purpose, and `global/` keeps real names because it mirrors `~/.claude`.
