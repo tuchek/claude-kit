@@ -9,7 +9,7 @@ Add a task to the project's TODO file.
 
 ## Project Contract
 
-This skill is user-level and runs in any project. The TODO path and this project's platform section come from the TODO line of the project `CLAUDE.md` (for Pulse repos: `../TODO.md`, shared across all repos, one `##` section per platform). If `CLAUDE.md` names no TODO file, stop and tell the user to add that line.
+This skill is user-level and runs in any project. The TODO path and this project's platform section come from the TODO line of the project `CLAUDE.md` (sibling repos may share one, such as `../TODO.md` with one `##` section per platform). If `CLAUDE.md` names no TODO file, stop and tell the user to add that line.
 
 ## Arguments
 
@@ -35,4 +35,4 @@ The user provides a task description and optionally a priority, platform, and se
 
 6. **Confirm**: print the added line and where it was placed (platform + priority + section).
 
-7. Do NOT commit; the user commits when ready (the shared Pulse TODO lives outside every repo).
+7. Do NOT commit; the user commits when ready (a shared TODO lives outside every repo).
