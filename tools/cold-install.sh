@@ -244,7 +244,7 @@ fi
 # SETUP.md step 7, check 2, copied exactly. Each must print nothing.
 tokens=$(/usr/bin/grep -rnE --exclude-dir=worktrees '\{\{[A-Z][A-Z0-9_]*\}\}' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null || true)
 markers=$(/usr/bin/grep -rn --exclude-dir=worktrees -F '[kit:' CLAUDE.md .claude .mcp.json agent_docs scripts/setup-memory-symlink.sh scripts/translate.py 2>/dev/null || true)
-nones=$(/usr/bin/grep -rnx 'none' CLAUDE.md .claude/skills 2>/dev/null || true)
+nones=$(/usr/bin/grep -rnx 'none' CLAUDE.md .claude/open-pr.md .claude/release.md .claude/skills 2>/dev/null || true)
 if [ -z "$tokens" ]; then pass "no {{TOKEN}} left"; else bad "tokens left:
 $tokens"; fi
 if [ -z "$markers" ]; then pass "no [kit:] marker left"; else bad "markers left:
