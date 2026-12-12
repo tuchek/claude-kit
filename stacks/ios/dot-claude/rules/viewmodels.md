@@ -1,6 +1,5 @@
 ---
-description: ViewModel conventions and actor isolation rules
-globs:
+paths:
   - "**/*ViewModel.swift"
 ---
 

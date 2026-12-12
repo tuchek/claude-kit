@@ -13,8 +13,17 @@
 #      foreign files alone, passes a clean file and exits 2 on a lint violation.
 #   6. Every file in a stack folder is named in its sheet.
 #   7. Shell and Python scripts parse.
+#   8. Frontmatter: every top-level key in a SKILL.md, agent or rule file under template/,
+#      stacks/ and global/ is one Claude Code reads (a key it ignores is a silent no-op).
+#   9. Dead names: no hook matcher names MultiEdit, and global/settings.json has no
+#      subagentStatusLine and no autoMode.
+#  10. Round trip: tools/restore.sh into an empty config folder, then tools/snapshot.sh
+#      --check against it, finds no drift.
+#  11. Pipeline sections: every "## <name> (step N)" heading of template/dot-claude/
+#      open-pr.md and release.md is named by the user-level skill that reads it.
 #
-# Prints one line per failure and exits 1 when anything failed.
+# Needs jq, and rsync for check 10. Prints one line per failure and exits 1 when anything
+# failed.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -228,6 +237,94 @@ if command -v python3 >/dev/null 2>&1; then
     python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$f" 2>/dev/null || fail "$f: does not parse as Python"
   done
 fi
+
+# --- 8. Frontmatter ---------------------------------------------------------
+
+skill_keys='name description when_to_use argument-hint arguments disable-model-invocation user-invocable allowed-tools disallowed-tools model effort context agent background hooks paths shell metadata license compatibility'
+agent_keys='name description tools disallowedTools model permissionMode maxTurns autoCompactWindow skills mcpServers hooks memory background omitClaudeMd effort isolation color initialPrompt experimental'
+rule_keys='paths'
+
+# bad_keys <file> <allowed keys>: prints each top-level frontmatter key not in the list.
+bad_keys() {
+  awk -v allowed="$2" '
+    BEGIN { n = split(allowed, a, " "); for (i = 1; i <= n; i++) ok[a[i]] = 1 }
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 != "---") exit; infm = 1; next }
+    infm && $0 == "---" { exit }
+    infm && /^[A-Za-z_][A-Za-z0-9_-]*:/ { k = $0; sub(/:.*/, "", k); if (!(k in ok)) print k }
+  ' "$1"
+}
+
+# check_keys <kind> <allowed keys> <file>...
+check_keys() {
+  kind=$1
+  allowed=$2
+  shift 2
+  for f in "$@"; do
+    for k in $(bad_keys "$f" "$allowed"); do
+      fail "$f: frontmatter key '$k' is not one Claude Code reads in $kind files"
+    done
+  done
+}
+
+# shellcheck disable=SC2046
+check_keys skill "$skill_keys" $(find template stacks global -name SKILL.md | sort)
+# shellcheck disable=SC2046
+check_keys agent "$agent_keys" $(find template stacks global -path '*/agents/*.md' | sort)
+# shellcheck disable=SC2046
+check_keys rule "$rule_keys" $(find template stacks global -path '*/rules/*.md' | sort)
+
+# --- 9. Dead names ----------------------------------------------------------
+
+for j in $(find template stacks global -name '*.json' | sort); do
+  if jq -e '[.. | objects | select(has("matcher")) | .matcher | select(type == "string" and contains("MultiEdit"))] | length > 0' "$j" >/dev/null 2>&1; then
+    fail "$j: a hook matcher names MultiEdit, a tool that no longer exists (use Edit|Write)"
+  fi
+done
+$GREP -qE '"[A-Za-z|]*MultiEdit[A-Za-z|]*"' SETUP.md && fail "SETUP.md has a quoted matcher naming MultiEdit: its jq filter must match the hooks' matcher, Edit|Write"
+if [ -f global/settings.json ]; then
+  for k in subagentStatusLine autoMode; do
+    if jq -e --arg k "$k" 'has($k)' global/settings.json >/dev/null 2>&1; then
+      fail "global/settings.json has $k, which does not belong in the snapshot (subagentStatusLine is gone, autoMode is machine-local)"
+    fi
+  done
+else
+  fail "global/settings.json is missing"
+fi
+
+# --- 10. Round trip ---------------------------------------------------------
+
+if command -v rsync >/dev/null 2>&1; then
+  trip=$tmp/roundtrip
+  mkdir -p "$trip"
+  # $tmp stands in for the Touch Bar app, so the settings are restored unfiltered.
+  if CLAUDE_CONFIG_DIR="$trip" CLAUDE_KIT_TOUCHBAR_APP="$tmp" bash tools/restore.sh >"$tmp/restore.out" 2>&1; then
+    out=$(CLAUDE_CONFIG_DIR="$trip" bash tools/snapshot.sh --check 2>&1)
+    [ "$out" = "no drift" ] || fail "tools/restore.sh then tools/snapshot.sh --check does not round-trip: $(echo "$out" | tr '\n' ' ')"
+  else
+    fail "tools/restore.sh into an empty config folder failed: $(tail -n 3 "$tmp/restore.out" | tr '\n' ' ')"
+  fi
+else
+  fail "rsync is not on PATH, and tools/snapshot.sh needs it"
+fi
+
+# --- 11. Pipeline sections --------------------------------------------------
+
+# The user-level skill finds a step's project text by its section name, so a heading
+# renamed on one side only would make the skill skip that step without a word.
+for p in open-pr release; do
+  tpl=template/dot-claude/$p.md
+  skill=global/skills/$p/SKILL.md
+  if [ ! -f "$tpl" ] || [ ! -f "$skill" ]; then
+    fail "$p: $tpl or $skill is missing"
+    continue
+  fi
+  $GREP -E '^## .+ \(step [0-9]+[a-z]?\)$' "$tpl" | sed 's/^## //' >"$tmp/sections"
+  [ -s "$tmp/sections" ] || fail "$tpl has no '## <name> (step N)' section"
+  while IFS= read -r sec; do
+    $GREP -qF "\`$sec\`" "$skill" || fail "$skill never names the section '$sec' of $tpl"
+  done <"$tmp/sections"
+done
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails check(s) failed"

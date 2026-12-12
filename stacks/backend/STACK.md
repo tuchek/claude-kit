@@ -74,7 +74,7 @@ When the repo already has its own documented command for one of the three (a `de
 What this sheet has the installer remove after the core copy (SETUP step 3a):
 
 - **`.claude/test-commands`**: removed, because there is no automated suite and the `tests` agent has nothing to run. The CLAUDE.md "How to test" text says so (see Commands). When a suite lands, see Test commands.
-- **`.claude/skills/release/`**: removed, and the "Release Workflow" section of CLAUDE.md with it. PRs target the default branch and nothing is promoted or distributed, so the three `release.*` slots are `none`. When the repo does have a `development` branch (step 1 finds one, or the user wants one), install `release` and resolve its three slots by judgment instead, as for a stack with no sheet: a Supabase repo has no version file or store, so the version is the `CHANGELOG.md` heading and the tag, the audit is `/code-review high` plus `/security-review` over the whole `main...development` diff, and the distribution checklist lists the migrations to apply and the functions to deploy.
+- **`.claude/release.md`**: removed, and the "Release Workflow" section of CLAUDE.md with it. PRs target the default branch and nothing is promoted or distributed, so the three `release.*` slots are `none`. When the repo does have a `development` branch (step 1 finds one, or the user wants one), keep `.claude/release.md` and resolve its three slots by judgment instead, as for a stack with no sheet: a Supabase repo has no version file or store, so the version is the `CHANGELOG.md` heading and the tag, the audit is `/code-review high` plus `/security-review` over the whole `main...development` diff, and the distribution checklist lists the migrations to apply and the functions to deploy.
 
 Optional pack, offered and never run by `/open-pr`: `packs/supabase-pentest/` (SETUP's packs step). The 23 skills probe the live project and one creates a test user, so install them only when the user asks for security audits.
 
@@ -84,7 +84,7 @@ None by default: this sheet ships no lines, and the installer removes the `.clau
 
 ## MCP
 
-Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once. The `github` entry is not this sheet's to decide: keep what the app sheet or SETUP's default leaves.
+Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once.
 
 ## After setup
 
@@ -110,7 +110,7 @@ Both skills are installed per machine, not committed: `npx skills add supabase/a
 
 That sentence goes after the table. When the app repo tracks `.claude/skills/` in git, also add the three lines `.claude/skills/supabase/`, `.claude/skills/supabase-postgres-best-practices/` and `skills-lock.json` to its `.gitignore`, with the two folders named exactly: a `supabase*` pattern would also hide the pentest pack's skills.
 
-**Backend check.** Core's `/open-pr` step 1 already carries the bullet, with `supabase migration list --remote` run from `{{BACKEND_REPO}}`. Keep it, and in its marker name the paths in the app repo whose change means a schema change: the live networking or service layer, the generated database types, the files that decode backend responses.
+**Backend check.** The Preflight section of core's `.claude/open-pr.md` already carries the bullet, with `supabase migration list --remote` run from `{{BACKEND_REPO}}`. Keep it, and in its marker name the paths in the app repo whose change means a schema change: the live networking or service layer, the generated database types, the files that decode backend responses.
 
 ## Slots
 
@@ -219,10 +219,10 @@ An applied migration is immutable, so the fix for a finding in one is a new migr
 
 ### open-pr.verification
 
-    - **Migrations**: the step 1 check (`supabase migration list --remote` in sync, or the drift and the open PR that explains it), and each migration by name as `<timestamp>_<name>`
-    - **Advisors**: step 4's before and after counts and each new finding with its outcome, or "No migration"
-    - **Edge functions**: the lint and `deno check` results when functions changed, and each changed function's deployed version and time
-    - **Client path**: the RPC, table and function calls from step 4 and their results
+- **Migrations**: the step 1 check (`supabase migration list --remote` in sync, or the drift and the open PR that explains it), and each migration by name as `<timestamp>_<name>`
+- **Advisors**: step 4's before and after counts and each new finding with its outcome, or "No migration"
+- **Edge functions**: the lint and `deno check` results when functions changed, and each changed function's deployed version and time
+- **Client path**: the RPC, table and function calls from step 4 and their results
 
 ### release.version
 

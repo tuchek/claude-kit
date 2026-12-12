@@ -97,7 +97,7 @@ None for this stack: no Android MCP server is verified for this sheet. The core 
 
 ## Slots
 
-`open-pr.localization` is `none` because Android Lint's `MissingTranslation` check, which `./gradlew lintDebug` runs in step 2, covers a string missing from a `values-<qualifier>/` folder. The installer deletes step 5 and names the drop in `/open-pr`'s opening line.
+`open-pr.localization` is `none` because Android Lint's `MissingTranslation` check, which `./gradlew lintDebug` runs in step 2, covers a string missing from a `values-<qualifier>/` folder. The core then drops the Localization section of `.claude/open-pr.md`, and the installer may name the drop in that file's opening paragraph.
 
 `claude.pre-plan` holds two alternatives, each under a bold label line (`**With the plugin**`, `**Without the plugin**`): keep the text under the one that fits this machine, and drop the other text and both label lines.
 
@@ -203,16 +203,16 @@ There are no auditor agents for Android yet, so 6c launches nothing in the backg
 
 ### open-pr.verification
 
-    - **Lint**: ktlint on the changed files and `./gradlew lintDebug` (and `./gradlew detekt` when the project applies it), each with its result
-    - **Build**: `{{BUILD_CMD}}` and its result
-    - **Unit tests**: `{{TEST_CMD}}` with the pass count as the runner printed it
-    - **Instrumented tests**: `./gradlew connectedDebugAndroidTest` with the device or emulator it ran on, or "Instrumented: not run" naming the screens or behavior left unverified
+- **Lint**: ktlint on the changed files and `./gradlew lintDebug` (and `./gradlew detekt` when the project applies it), each with its result
+- **Build**: `{{BUILD_CMD}}` and its result
+- **Unit tests**: `{{TEST_CMD}}` with the pass count as the runner printed it
+- **Instrumented tests**: `./gradlew connectedDebugAndroidTest` with the device or emulator it ran on, or "Instrumented: not run" naming the screens or behavior left unverified
 
 ### release.version
 
-  - **Where**: `versionCode` and `versionName` in `android { defaultConfig { } }` of the app module's build file. [kit: name the file (`app/build.gradle.kts` or `app/build.gradle`); if this project reads the two values from `gradle.properties` or the version catalog, name that file instead]
-  - **Choosing**: `versionName` is the user-visible version, `MAJOR.MINOR.PATCH`, chosen from the `[Unreleased]` entries in `CHANGELOG.md`: patch for fixes only, minor for features, major for breaking changes. The tag in step 7 is `v` plus this version.
-  - **Setting**: both values are raised for every release: `versionName` to the new version, `versionCode` to an integer higher than the last release's. Step 5 edits the file; there is no command to run.
+- **Where**: `versionCode` and `versionName` in `android { defaultConfig { } }` of the app module's build file. [kit: name the file (`app/build.gradle.kts` or `app/build.gradle`); if this project reads the two values from `gradle.properties` or the version catalog, name that file instead]
+- **Choosing**: `versionName` is the user-visible version, `MAJOR.MINOR.PATCH`, chosen from the `[Unreleased]` entries in `CHANGELOG.md`: patch for fixes only, minor for features, major for breaking changes. The tag in step 7 is `v` plus this version.
+- **Setting**: both values are raised for every release: `versionName` to the new version, `versionCode` to an integer higher than the last release's. Step 5 edits the file; there is no command to run.
 
 ### release.audit
 

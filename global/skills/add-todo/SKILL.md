@@ -2,7 +2,7 @@
 name: add-todo
 description: Add a task to the shared TODO with priority and section placement
 argument-hint: [task description] [priority]
-user_invocable: true
+user-invocable: true
 ---
 
 Add a task to the project's TODO file.

@@ -1,7 +1,7 @@
 ---
 name: implement
 description: Use when starting any non-trivial implementation task (feature, fix, refactor) that needs the full quality workflow
-user_invocable: true
+user-invocable: true
 ---
 
 # Implement Workflow

@@ -1,6 +1,5 @@
 ---
-description: Service and Manager layer conventions
-globs:
+paths:
   - "**/*Service.swift"
   - "**/*Manager.swift"
   - "**/Mock*.swift"

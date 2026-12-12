@@ -1,7 +1,6 @@
 ---
-description: App entry point, DI, and routing conventions
-globs:
-  - "**/PulseApp.swift"
+paths:
+  - "**/*App.swift"
   - "**/AppDependencies.swift"
   - "**/AppRouter.swift"
 ---

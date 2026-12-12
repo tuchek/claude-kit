@@ -1,7 +1,7 @@
 ---
 name: fix-audits
 description: Use when audit or health-check findings exist and the user wants them resolved (e.g. "fix all audit findings")
-user_invocable: true
+user-invocable: true
 ---
 
 # Fix Audit Findings

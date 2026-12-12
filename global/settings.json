@@ -45,6 +45,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'POST-COMPACTION REMINDER: the context was just compacted. Re-read memory/MEMORY.md, do NOT auto-resume, ask the user what to work on.'"
+          }
+        ]
       }
     ],
     "Notification": [
@@ -57,26 +66,11 @@
           }
         ]
       }
-    ],
-    "PreCompact": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "echo 'POST-COMPACTION REMINDER: Re-read memory/MEMORY.md, run git status, do NOT auto-resume, ask user what to work on.'"
-          }
-        ]
-      }
     ]
   },
   "statusLine": {
     "type": "command",
     "command": "bash ~/Applications/ClaudeTouchBar.app/Contents/Resources/statusline.sh"
-  },
-  "subagentStatusLine": {
-    "type": "command",
-    "command": "bash ~/Applications/ClaudeTouchBar.app/Contents/Resources/subagent-statusline.sh"
   },
   "enabledPlugins": {
     "axiom@axiom-marketplace": true,
@@ -87,7 +81,8 @@
     "figma@claude-plugins-official": false,
     "superpowers@claude-plugins-official": false,
     "ponytail@ponytail": false,
-    "matrix-map@claudetouchbar-mods": true
+    "matrix-map@claudetouchbar-mods": true,
+    "touchbar-agents@claudetouchbar-mods": true
   },
   "extraKnownMarketplaces": {
     "claude-code-skills": {
@@ -115,17 +110,20 @@
       "effortLevel": "xhigh"
     },
     "claude-opus-5-5": {
-      "effortLevel": "xhigh"
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000
     },
     "claude-sonnet-5-5": {
       "effortLevel": "high"
     },
     "claude-fable-5-2": {
-      "effortLevel": "xhigh"
+      "effortLevel": "xhigh",
+      "autoCompactWindow": 1000000
     }
   },
   "advisorModel": "opus",
   "pluginConfigs": {},
   "skipWorkflowUsageWarning": true,
+  "autoCompactEnabled": true,
   "remoteControlAtStartup": false
 }

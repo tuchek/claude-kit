@@ -61,7 +61,7 @@ None beyond SETUP's table.
 | `dot-claude/skills/translate/` | `.claude/skills/translate/` | apps localized with a String Catalog |
 | `scripts/translate.py` | `scripts/translate.py` | with the `translate` skill |
 
-The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types and views. After copying, do three things and no more: replace the names that begin with `Pulse` (`PulseApp`, `PulseCore`, `PulseTests`, `import Pulse`) with the project's; delete a section whose subject the project does not have (Localization without a String Catalog); and keep every other lesson as it is, even where its example names a Pulse view (`HeroHeaderView`, `CityPickerView`), because the example still shows the pattern. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
+The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types and views. After copying, do four things and no more: replace the names that begin with `Pulse` (`PulseApp`, `PulseCore`, `PulseTests`, `import Pulse`) with the project's; delete a section whose subject the project does not have (Localization without a String Catalog); check each rule's `paths:` patterns against the project's files with Glob and adjust a pattern that matches none (After setup says why); and keep every other lesson as it is, even where its example names a Pulse view (`HeroHeaderView`, `CityPickerView`), because the example still shows the pattern. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
 
 ## Test commands
 
@@ -95,11 +95,11 @@ Delete the entry when the project is built with the command line only.
 - **Smoke test**: pipe `{"tool_input":{"file_path":"<repo>/<some>.swift"}}` into the hook command with `CLAUDE_PROJECT_DIR=<repo>` set. A clean file exits 0. A file holding `let s = x as! String` exits 2 with a `force_cast` violation (checked with swiftlint on this Mac, December 2026).
 - **Axiom plugin**: the pre-plan table and the review auditors come from it. `claude plugin marketplace add CharlesWiltgen/Axiom`, then in Claude Code `/plugin install axiom@axiom-marketplace`. Without it, replace the `claude.pre-plan` body with SETUP's one line ("None apply; verify APIs with the `docs` agent.") and the `open-pr.reviews` table with a single `/code-review high` run that 6a gates.
 - **Localization**: when the project is localized, rewrite the `translate` skill's language list, tone rules and product context (its `[kit:]` markers), and the language list inside `scripts/translate.py`.
-- **Rule frontmatter**: the five rule files carry `description:` and `globs:` keys, which Claude Code does not read (the one frontmatter key it reads in a rule is `paths:`), so every copied rule loads in every session, as these files always have. To load one only for matching files, replace `globs:` with `paths:` and check each pattern against the project's folders first: a pattern that matches nothing silences the file (`**/Tests/**/*.swift` matches no file under a `MyAppTests/` folder), and a scoped rule loads only once Claude reads a matching file. Leave the keys as they are unless the user asks for scoped rules.
+- **Rule frontmatter**: each rule file scopes itself with a `paths:` list, the one frontmatter key Claude Code reads in a rule, so a rule loads only once Claude reads a file that matches one of its patterns. A pattern that matches no file in the project silences its rule, so check each one against the project's files with Glob and adjust it: `**/Tests/**/*.swift` matches nothing under a `MyAppTests/` folder (which is why `tests.md` lists `**/*Tests/**/*.swift` too), and `**/*App.swift` finds the app entry only when its file name ends in `App.swift`. A rule whose patterns no file of the project can match is not copied.
 
 ## Slots
 
-A slot's body replaces its marker line verbatim. When the project has no String Catalog, write `none` for `open-pr.localization`: the core then deletes step 5, and the numbering stays. The `--sim` argument note belongs in the intro marker of `/open-pr` (the core's marker names it), because step 6c below uses it.
+A slot's body replaces its marker line verbatim. When the project has no String Catalog, write `none` for `open-pr.localization`: the core then drops the Localization section of `.claude/open-pr.md`, and the numbering stays. The `--sim` argument note belongs in the opening paragraph of `.claude/open-pr.md` (its marker names it), because step 6c below uses it.
 
 ### claude.pre-plan
 
@@ -201,18 +201,20 @@ Pick at most 3 auditors. They come from the Axiom plugin; without it, run `/code
 
 ### open-pr.verification
 
-    - Build: the result of `{{BUILD_CMD}}`
-    - Tests: `{{TEST_CMD}}`, with the pass count
-    - Lint: SwiftLint violations and the `swiftformat --lint` result for the changed files
-    - [kit: keep this bullet only for a localized app] Localization: the coverage `scripts/translate.py stats` reports, and whether step 5 added translations
-    - Simulator: the `axiom:simulator-tester` result when `--sim` ran, otherwise "Simulator: not run" and the UI that is therefore unverified
-    - Unverified: what only a device shows (VoiceOver speech, Sign in with Apple, real pushes, Airplane mode)
+- Build: the result of `{{BUILD_CMD}}`
+- Tests: `{{TEST_CMD}}`, with the pass count
+- Lint: SwiftLint violations and the `swiftformat --lint` result for the changed files
+- [kit: keep this bullet only for a localized app] Localization: the coverage `scripts/translate.py stats` reports, and whether step 5 added translations
+- Simulator: the `axiom:simulator-tester` result when `--sim` ran, otherwise "Simulator: not run" and the UI that is therefore unverified
+- Unverified: what only a device shows (VoiceOver speech, Sign in with Apple, real pushes, Airplane mode)
 
 ### release.version
 
-  Read `MARKETING_VERSION` from [kit: the `project.pbxproj` inside the project's `.xcodeproj`, or the xcconfig that sets it]. Versioning is semantic (`MAJOR.MINOR.PATCH`).
-  Only `MARKETING_VERSION` changes at release. [kit: say how the build number is raised: `CURRENT_PROJECT_VERSION` per build by an auto-increment script, by Xcode Cloud, or by hand before each archive]
-  When the user wants a different version than the one in the file, step 5 sets `MARKETING_VERSION` to it in every build configuration of the app target, with Edit.
+Read `MARKETING_VERSION` from [kit: the `project.pbxproj` inside the project's `.xcodeproj`, or the xcconfig that sets it]. Versioning is semantic (`MAJOR.MINOR.PATCH`).
+
+Only `MARKETING_VERSION` changes at release. [kit: say how the build number is raised: `CURRENT_PROJECT_VERSION` per build by an auto-increment script, by Xcode Cloud, or by hand before each archive]
+
+When the user wants a different version than the one in the file, step 5 sets `MARKETING_VERSION` to it in every build configuration of the app target, with Edit.
 
 ### release.audit
 
