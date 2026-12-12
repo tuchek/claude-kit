@@ -1,0 +1,126 @@
+#!/bin/bash
+# Copies the live machine config (~/.claude, or $CLAUDE_CONFIG_DIR) into global/.
+#
+#   tools/snapshot.sh           refresh global/ from the live files
+#   tools/snapshot.sh --check   change nothing: print one "drift:" line per path whose
+#                               live copy differs from global/, or "no drift"; exit 1 on drift
+#
+# What goes where (SETUP.md, "Updating the snapshot"):
+#   CLAUDE.md             copied
+#   settings.json         through jq, without "autoMode" (machine-local notes) and with
+#                         "model" kept at the value global/settings.json already has: the
+#                         model belongs to the machine, so a snapshot never carries it
+#   hooks/*.sh            synced, an entry removed from the live config is removed here
+#   skills/               synced without synced/ (the claude.ai account skills) and .trash/
+#   agents/               synced
+# Nothing outside those five paths is read, and the live config is never written.
+
+set -euo pipefail
+export LC_ALL=C
+
+KIT=$(cd "$(dirname "$0")/.." && pwd -P)
+GLOBAL=$KIT/global
+CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+
+usage() {
+  echo "usage: tools/snapshot.sh [--check]" >&2
+  exit 2
+}
+
+die() {
+  echo "snapshot: $1" >&2
+  exit 2
+}
+
+check=0
+case ${1:-} in
+  "") ;;
+  --check) check=1 ;;
+  *) usage ;;
+esac
+[ "$#" -le 1 ] || usage
+
+command -v jq >/dev/null || die "jq is not on PATH"
+command -v rsync >/dev/null || die "rsync is not on PATH"
+[ -d "$CFG" ] || die "no config folder at $CFG"
+for p in CLAUDE.md settings.json; do
+  [ -f "$CFG/$p" ] || die "$CFG/$p is missing"
+done
+for p in hooks skills agents; do
+  [ -d "$CFG/$p" ] || die "$CFG/$p is missing"
+done
+
+# build <dest>: lays the snapshot of the live config out under <dest>, which holds
+# CLAUDE.md, settings.json, hooks/, skills/ and agents/.
+build() {
+  local dest=$1 model
+  mkdir -p "$dest/hooks" "$dest/skills" "$dest/agents"
+
+  cp "$CFG/CLAUDE.md" "$dest/CLAUDE.md"
+
+  # Read the model before anything is written: <dest> may be global/ itself.
+  model=""
+  if [ -f "$GLOBAL/settings.json" ]; then
+    model=$(jq -r '.model // empty' "$GLOBAL/settings.json")
+  fi
+  jq --arg model "$model" 'del(.autoMode) | if $model == "" then del(.model) else .model = $model end' \
+    "$CFG/settings.json" >"$dest/settings.json.new"
+  mv "$dest/settings.json.new" "$dest/settings.json"
+
+  rsync -a --delete --include '*.sh' --exclude '*' "$CFG/hooks/" "$dest/hooks/"
+  rsync -a --delete --exclude synced --exclude .trash --exclude .DS_Store --exclude __pycache__ "$CFG/skills/" "$dest/skills/"
+  rsync -a --delete --exclude .DS_Store "$CFG/agents/" "$dest/agents/"
+}
+
+if [ "$check" = 0 ]; then
+  build "$GLOBAL"
+  echo "global/ refreshed from $CFG: review it with git status and git diff"
+  exit 0
+fi
+
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+build "$stage"
+
+# Every file either side holds, relative to its root. Only the five mapped paths count on
+# the global/ side, and only what a snapshot would write: a stray file there is not drift.
+paths=$(
+  {
+    (cd "$stage" && find . -type f ! -name .DS_Store ! -path '*/__pycache__/*')
+    (cd "$GLOBAL" && find CLAUDE.md settings.json hooks skills agents -type f ! -name .DS_Store ! -path '*/__pycache__/*' 2>/dev/null)
+  } | sed 's|^\./||' | sort -u
+)
+
+drift=0
+while IFS= read -r p; do
+  [ -n "$p" ] || continue
+  case $p in
+    hooks/*/* | skills/synced/* | skills/.trash/*) continue ;;
+    hooks/*.sh) ;;
+    hooks/*) continue ;;
+  esac
+  live=$stage/$p
+  snap=$GLOBAL/$p
+  if [ ! -f "$live" ]; then
+    echo "drift: $p (only in global/)"
+    drift=1
+  elif [ ! -f "$snap" ]; then
+    echo "drift: $p (only in the live config)"
+    drift=1
+  elif [ "$p" = settings.json ]; then
+    [ "$(jq -S . "$live")" = "$(jq -S . "$snap")" ] || {
+      echo "drift: $p"
+      drift=1
+    }
+  elif ! cmp -s "$live" "$snap"; then
+    echo "drift: $p"
+    drift=1
+  fi
+done <<EOF
+$paths
+EOF
+
+if [ "$drift" = 0 ]; then
+  echo "no drift"
+fi
+exit "$drift"
