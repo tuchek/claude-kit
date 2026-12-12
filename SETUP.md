@@ -360,7 +360,7 @@ When a per-project skill, rule, or hook improves in a live project, copy it back
 - Project values become tokens or `[kit: ...]` markers. Leave out project refs, ids, URLs, people's names, PR numbers and dated incident notes; keep the lesson and its reason.
 - A new slot needs its marker alone on a line in `template/` and a `###` section, with a body, in every sheet. A new core token goes into the table in step 4; a new stack token goes into that sheet's `## Tokens`. A new stack is a folder shaped like the others, plus a sample file for it in `sample_for()` in `tools/check.sh`.
 
-Then run `tools/check.sh` (needs `jq`); it prints `all checks passed` or one `FAIL:` line per problem. It checks:
+Then run `tools/check.sh` (needs `jq`, and `rsync` for the last check); it prints `all checks passed` or one `FAIL:` line per problem. It checks:
 
 - the payload carries no live names (`.claude`, `CLAUDE.md`) and no symlinks under `template/`, `stacks/` and `packs/`;
 - every slot marker in `template/` stands alone on its line, is marked once, and has a non-empty `### <id>` section in every sheet, and a sheet has no slot section the core lacks;
@@ -369,7 +369,10 @@ Then run `tools/check.sh` (needs `jq`); it prints `all checks passed` or one `FA
 - every JSON file parses;
 - each stack's hook is one command that parses under `sh` and, run against stub tools, exits 0 for a file outside the project, for a file of another type, for a clean file and when its tools are missing, and 2 when the linter fails;
 - every file in a stack folder is named in its sheet;
-- shell and Python scripts parse.
+- shell and Python scripts parse;
+- every top-level frontmatter key of a `SKILL.md`, an agent and a rule file under `template/`, `stacks/` and `global/` is one Claude Code reads (a skill or an agent takes the keys in `tools/check.sh`; a rule takes `paths`), because it ignores any other key without a word;
+- no hook matcher names `MultiEdit`, and `global/settings.json` holds no `subagentStatusLine` and no `autoMode`;
+- `tools/restore.sh` into an empty config folder, then `tools/snapshot.sh --check` against it, finds no drift.
 
 Run it before every commit; see the root `CLAUDE.md` for how changes to the kit ship. This repo is the source of truth for NEW projects; live projects do not auto-update from it.
 
