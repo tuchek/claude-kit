@@ -8,7 +8,11 @@ Usage is counted once per API message id. A request's usage.iterations lists
 one entry per model call: type "message" for the executor and type
 "advisor_message" (with its own model) for an advisor call. The top-level usage
 sums the executor entries only, so advisor calls are priced from their own
-entries and reported as a third scope, adv.
+entries and reported as a third scope, adv, when the window holds any.
+
+A main-session request's time runs from the timestamp of the user or assistant
+line before it to the last line with its message id. One of 25 minutes or more
+is left out.
 
     python3 tools/usage.py [since]        # since: YYYY-MM-DD, default 30 days ago
 
@@ -34,12 +38,16 @@ else:
     SINCE = (datetime.now(timezone.utc) - timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 # $ per million tokens: input, output, cache read, 5-minute cache write, 1-hour cache write.
-# List prices as of 2026-11. Add a row when a model changes; a model without one counts as $0.
+# List prices as of 2026-12. Add a row when a model changes; a model without one counts as $0
+# and is named under the totals.
 PRICES = {
     "claude-fable-5-2": (8, 40, 0.20, 10, 16),
     "claude-fable-5-1": (10, 50, 0.25, 12.5, 20),
+    "claude-opus-5-6": (4, 20, 0.20, 5, 8),
     "claude-opus-5-5": (4, 20, 0.20, 5, 8),
     "claude-opus-5": (5, 25, 0.50, 6.25, 10),
+    "claude-opus-4-8": (5, 25, 0.50, 6.25, 10),
+    "claude-sonnet-5-6": (2, 10, 0.10, 2.5, 4),
     "claude-sonnet-5-5": (2, 10, 0.10, 2.5, 4),
     "claude-sonnet-5": (2, 10, 0.20, 2.5, 4),
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125, 0.20),
@@ -102,9 +110,12 @@ def parse_ts(s):
 def read_requests(path, subagent=False):
     """One record per API message id, in file order, with the permission mode it ran in.
 
+    "start" is the timestamp of the user or assistant line before the id's first line (None
+    when there is none), "end" that of its last line.
     A subagent's own transcript is all sidechain lines; in a main session they are skipped.
     """
     seen, order, mode = {}, [], "default"
+    prev = None  # the timestamp of the last user or assistant line
     try:
         fh = open(path, "r", encoding="utf-8", errors="replace")
     except OSError:
@@ -117,25 +128,29 @@ def read_requests(path, subagent=False):
                 except ValueError:
                     pass
                 continue
-            if '"type":"assistant"' not in line:
+            if '"type":"assistant"' not in line and '"type":"user"' not in line:
                 continue
             try:
                 d = json.loads(line)
             except ValueError:
                 continue
-            m = d.get("message") or {}
-            u, mid, model = m.get("usage"), m.get("id"), m.get("model")
             ts = parse_ts(d.get("timestamp"))
-            if d.get("type") != "assistant" or not u or not mid or not model or model == "<synthetic>":
+            if d.get("type") not in ("assistant", "user") or not ts or (d.get("isSidechain") and not subagent):
                 continue
-            if not ts or ts < SINCE or (d.get("isSidechain") and not subagent):
+            before, prev = prev, ts
+            m = d.get("message") or {}
+            if d["type"] != "assistant":
+                continue
+            u, mid, model = m.get("usage"), m.get("id"), m.get("model")
+            if not u or not mid or not model or model == "<synthetic>" or ts < SINCE:
                 continue
             cm = '"name":"REPL"' in line  # Code Mode's tool_use; a message id spans lines, so flag the record
             rec = seen.get(mid)
             if rec is None:
-                seen[mid] = {"model": model, "usage": u, "ts": ts, "effort": d.get("effort"), "mode": mode, "cm": cm}
+                seen[mid] = {"model": model, "usage": u, "ts": ts, "start": before, "end": ts, "effort": d.get("effort"), "mode": mode, "cm": cm}
                 order.append(mid)
             else:
+                rec["end"] = ts
                 rec["cm"] = rec["cm"] or cm
                 if (u.get("output_tokens", 0) or 0) >= (rec["usage"].get("output_tokens", 0) or 0):
                     rec["usage"] = u
@@ -159,6 +174,7 @@ adv_groups = defaultdict(lambda: {"n": 0, "$": 0.0, "in": []})  # (agent type or
 exec_spend = defaultdict(float)  # same key -> what the executor itself cost
 weekly = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
 by_effort = defaultdict(list)
+by_time = defaultdict(lambda: [0, 0.0])  # (model, effort, plan or not) -> main-session requests, seconds
 by_mode = defaultdict(lambda: [0, 0.0])
 ctx_sizes = defaultdict(list)
 cold = defaultdict(lambda: [0, 0, 0.0])
@@ -167,6 +183,7 @@ splits = []
 approvals = []
 main_sessions = 0
 FRESH = 65_000  # what a new context holds before any work: system prompt, CLAUDE.md, a plan
+TOO_LONG = 1500  # seconds: a longer "request" is a wait or a sleeping machine, not the model
 
 
 def add(scope, rec, c):
@@ -213,7 +230,13 @@ for proj in sorted(os.listdir(ROOT)):
             w[1] += c
             it, cw, cr, ot, th = tok(r["usage"])
             by_effort[(r["model"], r["effort"])].append(ot)
-            m = by_mode[("plan" if r["mode"] == "plan" else "not plan", r["model"])]
+            planning = "plan" if r["mode"] == "plan" else "not plan"
+            secs = (r["end"] - r["start"]).total_seconds() if r["start"] else TOO_LONG
+            if secs < TOO_LONG:
+                t = by_time[(r["model"], r["effort"], planning)]
+                t[0] += 1
+                t[1] += secs
+            m = by_mode[(planning, r["model"])]
             m[0] += 1
             m[1] += c
             ctx_sizes[r["model"]].append(prompt_size(r["usage"]))
@@ -301,9 +324,12 @@ for (scope, model), b in sorted(by_model.items(), key=lambda x: -x[1]["$"]):
     print(
         f"{scope:5} {short(model):12} {int(b['n']):>6} {mil(b['in']):>7} {mil(b['cw']):>9} {mil(b['cr']):>9} {mil(b['out']):>8} {th:>5.0f}% {b['$']:>7.0f} {100 * b['$'] / grand:>5.1f}%"
     )
-for scope in ("main", "sub", "adv"):
+for scope in ("main", "sub", "adv") if adv_groups else ("main", "sub"):
     s = sum(b["$"] for (sc, _), b in by_model.items() if sc == scope)
     print(f"  {scope}: ${s:,.0f} ({100 * s / grand:.0f}%)")
+unpriced = sorted({short(m) for _, m in by_model if m not in PRICES})
+if unpriced:
+    print(f"  no price in PRICES, counted as $0: {', '.join(unpriced)}")
 
 print("\n=== Main session per ISO week ===")
 for wk in sorted(weekly):
@@ -318,6 +344,11 @@ print("\n=== Main session: output tokens per request by effort ===")
 for (model, effort), xs in sorted(by_effort.items(), key=lambda x: (x[0][0], -len(x[1]))):
     if len(xs) >= 30:
         print(f"{short(model):12} {str(effort):6} {len(xs):>6} req  mean {statistics.mean(xs):>6.0f}  median {statistics.median(xs):>5.0f}")
+
+print("\n=== Main session: time per request by effort ===")
+for (model, effort, planning), (n, secs) in sorted(by_time.items(), key=lambda x: -x[1][1]):
+    if n >= 30:
+        print(f"{short(model):12} {str(effort):6} {planning:9} {n:>6} req {secs / 3600:>6.1f} h  mean {secs / n:>5.1f} s")
 
 print("\n=== Main session: prompt size per request ===")
 for model, xs in sorted(ctx_sizes.items(), key=lambda x: -len(x[1])):
@@ -359,12 +390,13 @@ for at, runs in agents.items():
 for _, line in sorted(rows, key=lambda x: -x[0])[:24]:
     print(line)
 
-print("\n=== Advisor calls by agent type and executor model ===")
-print(f"{'agent':26} {'executor':11} {'calls':>5} {'med prompt':>10} {'$':>7} {'of exec $':>9}")
-for (who, model), g in sorted(adv_groups.items(), key=lambda x: -x[1]["$"]):
-    ex = exec_spend[(who, model)]
-    share = f"{100 * g['$'] / ex:>8.0f}%" if ex else f"{'-':>9}"
-    print(f"{who[:26]:26} {short(model)[:11]:11} {g['n']:>5} {k(statistics.median(g['in'])):>10} {g['$']:>7.1f} {share}")
+if adv_groups:
+    print("\n=== Advisor calls by agent type and executor model ===")
+    print(f"{'agent':26} {'executor':11} {'calls':>5} {'med prompt':>10} {'$':>7} {'of exec $':>9}")
+    for (who, model), g in sorted(adv_groups.items(), key=lambda x: -x[1]["$"]):
+        ex = exec_spend[(who, model)]
+        share = f"{100 * g['$'] / ex:>8.0f}%" if ex else f"{'-':>9}"
+        print(f"{who[:26]:26} {short(model)[:11]:11} {g['n']:>5} {k(statistics.median(g['in'])):>10} {g['$']:>7.1f} {share}")
 
 print("\n=== Implementer runs ===")
 print(f"{'date':11} {'project':28} {'model':10} {'eff':6} {'min':>6} {'req':>4} {'out':>6} {'think':>6} {'peak':>6} {'$':>6} {'adv':>6} {'cm':>2}  description")
