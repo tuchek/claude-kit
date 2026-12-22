@@ -15,7 +15,7 @@ Find the project's pipeline before anything else, and stop at the first case tha
 
 1. **`.claude/open-pr.md` exists**: read it in full, then carry on below with step 1.
 2. **No `.claude/open-pr.md`, but `.claude/skills/open-pr/SKILL.md` exists** (a project from an older install, or one that ships its own way): read that file and follow it as the whole pipeline. It replaces everything below this section: run none of the steps below, and do not run any of them after it.
-3. **Neither exists**: run step 1, then the lint, build and test commands from the project `CLAUDE.md`, review the diff inline against `.claude/rules/` (when the project has it), then step 9 and step 11, and step 10 only when a `CHANGELOG.md` exists. Say in the PR body that the project has no `.claude/open-pr.md`, so only these checks ran. Run no other step below.
+3. **Neither exists**: run step 1, then the lint, build and test commands from the project `CLAUDE.md`, then steps 7, 9 and 11, and step 10 only when a `CHANGELOG.md` exists. The `reviewer` is the only agent: step 1 launches it, as 6a and 6c say. A diff the 6a gate skips is reviewed inline against `.claude/rules/` (when the project has it). Say in the PR body that the project has no `.claude/open-pr.md`, so only these checks ran. Run no other step below.
 
 With a `.claude/open-pr.md`, these hold for every step:
 
@@ -27,12 +27,15 @@ If a statement this skill needs is missing, stop and tell the user which line to
 
 Run the steps in order. Stop and report if any step fails.
 
+**When a review agent's report starts a new turn, call this skill again with the same arguments before you act on it**, then go on from the step you were at. The `effort` above lasts for one turn, and a repeat call with the same arguments adds no second copy of this text.
+
 ## 1. Pre-Flight
 
 - Run `git branch --show-current`. If the current branch is `<integration>` or `main`, stop: never open a PR from an integration branch. Report and ask the user to branch first.
 - Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages (the `/push` grouping rules); memory files, when the repo holds any, go in their own `chore: memory` commit. Do not ask.
 - Run `git log <integration>..HEAD --oneline` to see all commits that will be in this PR. If there are none, stop: nothing to PR.
 - Run the `Preflight (step 1)` section: its bullets continue this list.
+- Do steps 6a and 6b now and launch 6c's agents, so that they read while steps 2 to 5 run. If a step stops the run, stop the agents too.
 
 ## 2. Lint (changed files only)
 
@@ -65,7 +68,7 @@ git diff <integration>...HEAD --shortstat
 git diff <integration>...HEAD --name-only | wc -l
 ```
 
-If **changed lines < 100 AND files < 5**, skip what 6b marks as gated and note in the PR body: "Review skipped (small diff: X files, Y lines)." What 6b does not mark as gated still runs.
+If **changed lines < 100 AND files < 5**, skip the `reviewer` and what 6b marks as gated, and note in the PR body: "Review skipped (small diff: X files, Y lines)." What 6b does not mark as gated still runs.
 
 ### 6b. Pick the reviews
 
@@ -73,13 +76,18 @@ Run the `Reviews (step 6b)` section: it says which auditors or reviews run for w
 
 ### 6c. Run them
 
-Launch the auditor agents 6b picked, if any, with `run_in_background: true` and `model: "haiku"`. Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is a fraction of Sonnet's price with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`. They report back automatically when done; do NOT poll, sleep, or check on them.
+Launch in one message, and do not poll, sleep or check on them:
 
-Run the review skills 6b picked, if any, in this session while the auditors work, then draft the PR title and body (step 9) so the wait is productive.
+- The `reviewer` agent, on every diff that passes the 6a gate, unless 6b picked `/code-review`, which does the same job. Pass the repo path, `<integration>`, the plan's path (`grep -l 'Branch: <branch>' ~/.claude/plans/*.md` finds it), the deviations you accepted and the scratchpad folder. Its file pins model and effort, so pass neither.
+- The auditor agents 6b picked, if any, with `model: "haiku"`.
+
+Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is a fraction of Sonnet's price with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`. Agents report back automatically when done.
+
+Run the review skills 6b picked, if any, in this session while the agents work, then draft the PR title and body (step 9) so the wait is productive.
 
 ## 7. Fix Review Findings
 
-Wait for any background auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2) so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped. Verify every finding before acting on it: automated reviews produce false positives.
+Wait for the reviewer and any auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2) so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped. Verify every finding before acting on it: automated reviews produce false positives.
 
 Commit fixes as `chore: fix review findings`, then re-run lint, build and test. If nothing ran, or nothing valid was found, this step is a no-op.
 
@@ -98,7 +106,7 @@ Commit as `docs: ...`. When the repo holds `memory/MEMORY.md`, test and PR count
 - `gh pr create --base <integration>` with a conventional-commit-style title and this body:
   - **Summary**: 1-3 bullets
   - **Verification**: each check that ran with its result, then what stays unverified. The `Verification (step 9)` section lists the checks for this stack: write each of its bullets as a sub-bullet here, with its result
-  - **Review Results**: the auditors and reviews run and their outcome, or "skipped (small diff)"
+  - **Review Results**: the reviewer, auditors and reviews that ran and their outcome, or "skipped (small diff)"
   - **Test Plan**: manual checks for the reviewer only; automated checks belong in Verification
 
 ## 10. Changelog

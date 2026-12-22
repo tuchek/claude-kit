@@ -279,7 +279,6 @@ none
 
 Everything here is gated: a small diff skips it all.
 
-- **Inline review**: review the diff against the plan. Read `git diff {{DEFAULT_BRANCH}}...HEAD` and the approved plan, check that every change matches the plan, and look for bugs, regressions and rule violations from `.claude/rules/` and CLAUDE.md.
 - **`/code-review`** only when the user asks for it. In a past project it used up the usage limit before reporting, so it is never part of the default run.
 **react-next**:
 - **UI files**: when the diff touches `*.tsx` or `*.css`, also invoke `web-design-guidelines` on those changed files.
