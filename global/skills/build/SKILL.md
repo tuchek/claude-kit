@@ -18,12 +18,13 @@ Read the plan. Its `Branch:` line names the feature branch. Take the first row t
 
 | State | Do |
 |---|---|
-| The plan has no `Branch:` line | step 1 |
-| An implementer of this session is still running | end the turn: its report starts the next one |
-| A stage has reported and the plan has another | look over its commits, then launch the next stage (step 1, item 2) |
-| Every parallel part has reported | step 3 |
-| The scope is implemented and no PR is open | step 4 |
-| The PR is open | step 6 |
+| The branch has a PR, nothing is running and every commit is pushed | step 6 |
+| The plan has no `Branch:` line, or that branch does not exist | step 1 |
+| A report stopped on a question or an error | settle it (end of step 1), then take the next row that fits |
+| An implementer of this session is still running | finish the backend work (step 2), then end the turn: its report starts the next one |
+| Every parallel part has reported and a part branch is not merged yet | step 3 |
+| A stage is done and the plan has another | look over its commits, then launch the next stage (step 1) |
+| The scope is implemented | step 4 |
 
 Implementers live in the session that launched them. In a new session none is running: compare the branch's commits with the plan and launch a fresh `implementer` for what is missing.
 
@@ -35,7 +36,7 @@ As in `/implement`: the integration branch from "PRs target `<branch>`" in the p
 
 The implementers launch first; the backend work (step 2) happens while they run.
 
-1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`), and add `Branch: <name>` under the plan's opening lines: a later call finds the work by it.
+1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`), and write it under the plan's opening lines as a line of its own, `Branch: <name>`, correcting one the plan already has: a later call finds the work by it.
 2. **Without parallel parts**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Pass the line's effort as the Agent tool's `effort` on every launch, and `model: "opus"` when the line says Opus. Stages launch one at a time, each a new `implementer` with its own line, once the stage before it has reported and you have looked over its commits.
 3. **With parallel parts**: when the parts build against each other's code, first write the skeleton yourself from the plan's Contract. In Swift that is every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated and `swift build` green, in one commit `feat: skeleton for <feature>`. In Kotlin or TypeScript the same: stubs that compile (`TODO("skeleton")`, `throw new Error("skeleton")`) and a green `assembleDebug` or `tsc --noEmit`. Parts that share only names, like the sections of one page, need no skeleton. Then give each part a tree and a branch off the feature branch:
 
@@ -66,7 +67,7 @@ When every part has reported, in the main checkout on the feature branch:
 git merge --no-edit <feature-branch>-<part> && git merge --no-edit <feature-branch>-<other part>
 ```
 
-Disjoint file lists merge clean, and a conflict there means the plan's split was wrong. Parts that own regions of one file can conflict where the regions meet. Resolve either by hand, then add the wiring the plan left to you. Run the project's build and tests on the merged tree: each part verified itself alone, and this is the first build of their work together. Fix a small integration gap directly and commit it; a larger one goes where step 4 sends a fix, and you merge the new commits and build again. Leave the trees and part branches in place: a fix in steps 4 and 5 can still go back to the part that owns the file, and `/post-merge` removes them after the merge.
+Disjoint file lists merge clean, and a conflict there means the plan's split was wrong. Parts that own regions of one file can conflict where the regions meet. Resolve either by hand, then add the wiring the plan left to you. Run the project's build and tests on the merged tree: each part verified itself alone, and this is the first build of their work together. Fix a small integration gap directly and commit it; a larger one goes where step 4 sends a fix, and you merge the new commits and build again. When the plan has another stage, launch it from the merged branch (step 1). Leave the trees and part branches in place: a fix in steps 4 and 5 can still go back to the part that owns the file, and `/post-merge` removes them after the merge.
 
 ## 4. Review
 
@@ -84,7 +85,7 @@ When the task is a tracker package, tick its items in the tracker on this branch
 
 ## 5. Ship
 
-Invoke `/open-pr` rather than running its steps by hand: the skill is the checklist.
+Invoke `/open-pr` rather than running its steps by hand: the skill is the checklist. When the branch already has an open PR, run the project's lint, build and tests instead, push the new commits and bring the PR body up to date.
 
 ## 6. Report
 
