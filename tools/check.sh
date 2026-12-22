@@ -83,7 +83,7 @@ for s in $stacks; do
     fail "$s: STACK.md is missing"
     continue
   fi
-  for sec in "Detect" "Commands" "Tokens" "Files" "Test commands" "MCP" "After setup" "Slots"; do
+  for sec in "Detect" "Commands" "Tokens" "Files" "MCP" "After setup" "Slots"; do
     $GREP -qxF "## $sec" "$sheet" || fail "$s: STACK.md has no '## $sec' section"
   done
   sheet_slots=$($GREP -E "$SLOT_HEAD_RE" "$sheet" | sed 's/^### //' | sort)

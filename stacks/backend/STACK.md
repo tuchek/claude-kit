@@ -33,6 +33,8 @@ deno lint supabase/functions {{CONTRACTS_DIR}}
 
 The defaults are the same for a repo with no code yet: `/open-pr` step 3 runs the build only when something under `supabase/functions/` changed, so an empty `supabase/functions/` never reaches the command. The `{{CONTRACTS_DIR}}/*.ts` argument limits `deno fmt` to the type files, because it would format Markdown in that folder too; a glob that matches no file fails the command, so drop the argument while the folder holds no `.ts` file.
 
+A repo that already has a Deno suite (`deno test` finds test modules) sets `{{TEST_CMD}}` to `deno test` (with the permission flags the suite needs, exactly as the project runs it), keeps the core's code block under "How to test" instead of the text below, and puts "run `deno test` and verify all tests pass" ahead of the evidence list in the `open-pr.test` body.
+
 What goes into CLAUDE.md beside each command (an add-on install puts these lines under the app's, labelled Supabase).
 
 How to build, after the command:
@@ -47,10 +49,10 @@ How to lint, after the commands:
 SQL and Python have no linter here.
 ````
 
-How to test, replacing the code block and the sentence about the `tests` agent:
+How to test, replacing the code block:
 
 ````text
-No automated suite: `deno test` finds no test modules, so there is no `.claude/test-commands` and the `tests` agent has nothing to run here. Add the file when a suite lands. A PR is verified by `supabase migration list --remote` showing no drift, the advisor gate in `/new-migration`, and calls to the changed RPCs and functions the way the clients make them (`/open-pr` step 4).
+No automated suite: `deno test` finds no test modules. A PR is verified by `supabase migration list --remote` showing no drift, the advisor gate in `/new-migration`, and calls to the changed RPCs and functions the way the clients make them (`/open-pr` step 4).
 ````
 
 When the repo already has its own documented command for one of the three (a `deno.json` task, a CI workflow), use it instead of the default.
@@ -73,14 +75,9 @@ When the repo already has its own documented command for one of the three (a `de
 
 What this sheet has the installer remove after the core copy (SETUP step 3a):
 
-- **`.claude/test-commands`**: removed, because there is no automated suite and the `tests` agent has nothing to run. The CLAUDE.md "How to test" text says so (see Commands). When a suite lands, see Test commands.
 - **`.claude/release.md`**: removed, and the "Release Workflow" section of CLAUDE.md with it. PRs target the default branch and nothing is promoted or distributed, so the three `release.*` slots are `none`. When the repo does have a `development` branch (step 1 finds one, or the user wants one), keep `.claude/release.md` and resolve its three slots by judgment instead, as for a stack with no sheet: a Supabase repo has no version file or store, so the version is the `CHANGELOG.md` heading and the tag, the audit is `/code-review high` plus `/security-review` over the whole `main...development` diff, and the distribution checklist lists the migrations to apply and the functions to deploy.
 
 Optional pack, offered and never run by `/open-pr`: `packs/supabase-pentest/` (SETUP's packs step). The 23 skills probe the live project and one creates a test user, so install them only when the user asks for security audits.
-
-## Test commands
-
-None by default: this sheet ships no lines, and the installer removes the `.claude/test-commands` the core copy made (Files). A repo that already has a Deno suite (`deno test` finds test modules) changes three things: keep core's `test-commands` file, with the lines `deno test` and `deno test --filter <filter>` (add the permission flags the suite needs, exactly as the project runs it), set `{{TEST_CMD}}` to `deno test`, and put "run `deno test` and verify all tests pass" ahead of the evidence list in the `open-pr.test` body.
 
 ## MCP
 

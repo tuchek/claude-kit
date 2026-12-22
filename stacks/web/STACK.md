@@ -27,7 +27,7 @@ Supabase add-on: `@supabase/ssr` or `@supabase/supabase-js` in the dependencies.
 The package manager follows the lockfile: `package-lock.json` is npm, `pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock` or `bun.lockb` bun, none npm. Below, `<pm>` stands for it. The defaults are for a repo with no code yet, using the scripts a framework starter writes.
 
 - **`{{BUILD_CMD}}`**: `<pm> run build`, the `build` script as it is. static: `# no build step: the files are served as they are`.
-- **`{{TEST_CMD}}`**: `<pm> test` or `<pm> run test`, the `test` script. With no `test` script yet, write `# no tests yet` and leave `.claude/test-commands` with no command line. static: `node --test <test folder>` when tests exist, otherwise `# no tests yet`.
+- **`{{TEST_CMD}}`**: `<pm> test` or `<pm> run test`, the `test` script. With no `test` script yet, write `# no tests yet`. static: `node --test <test folder>` when tests exist, otherwise `# no tests yet`. A project with a `test:e2e` script lists `<pm> run test:e2e` as a second command in CLAUDE.md's "How to test", because `/release` step 3 runs it.
 - **`{{LINT_CMD}}`**: `<pm> run lint`, the `lint` script. static: `git ls-files '*.js' '*.mjs' ':!*/vendor/*' | xargs -n1 node --check`, with the project's vendored folders in the `:!` pathspec.
 - **`{{SRC_DIR}}` and `{{TEST_DIR}}`**: react-next `app` (add `lib` and `components` when they exist) and `e2e` or `tests`; astro `src` for both when tests sit beside the code. Repeating the same folder is harmless: the `/release` TODO gate lists a hit twice. static takes neither: the pages sit in the repo root, so no folder pair covers the site, and the command of the TODO gate in `.claude/release.md` becomes `git grep -nF -e 'TODO(0)' -e 'TODO(1)' -- '*.html' '*.css' '*.js' '*.mjs' ':!*/vendor/*'`, with the project's vendored folders in the `:!` pathspec, as in `{{LINT_CMD}}` (`:!*/vendor/*` skips a `vendor` folder below the root only: a root-level one is `:!vendor/*`, in both commands). It reads tracked files only, so `.claude/worktrees/` and the docs that quote the markers stay out.
 
@@ -84,27 +84,6 @@ An extension may be added to both lists when the project has such files and its 
 | `dot-claude/agents/supabase-security-auditor.md` | `.claude/agents/supabase-security-auditor.md` | Supabase add-on |
 
 The skills the pre-plan slot names come from `packs/vercel-web/`, not from this folder. Static sites take no rule and no auditor. The auditors carry one `[kit:]` marker each for their scan paths, and `components.md`, `api-routes.md` and `tests.md` carry one for the tools they assume: resolve them against the project.
-
-## Test commands
-
-Lines for `.claude/test-commands`, one command per line, run exactly as written. `npm` is shown: use the project's package manager and run each line once to confirm it works.
-
-**react-next, astro**:
-
-```
-{{TEST_CMD}}
-npm run test -- <filter>
-```
-
-Add `npm run test:e2e` and `npm run test:e2e -- <filter>` when the project has a Playwright suite behind a `test:e2e` script. Keep watch and UI modes (`vitest`, `playwright test --ui`) out of the file. With no test script yet, keep no command line.
-
-**static**:
-
-```
-node --test <filter>
-```
-
-Add the project's own suite line, such as `node --test "worker/test/*.test.js"`, when it has one. A static site with no test folder keeps no command line, the same as the other flavors with no test script: skip the block above too.
 
 ## MCP
 

@@ -27,7 +27,7 @@ Read the real values before writing any command. Never guess a scheme or a devic
 For an app with an Xcode project:
 
 - `{{BUILD_CMD}}`: `xcodebuild -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' build 2>&1 | tail -20`. In a dual-runner repo (a SwiftPM package beside the project, and an Xcode test target) write `build-for-testing` in place of `build`: it also compiles the Xcode test targets
-- `{{TEST_CMD}}`: `swift test` when a SwiftPM package sits beside the project, otherwise `xcodebuild test -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' 2>&1 | tail -20`, the same text as its line in `.claude/test-commands`
+- `{{TEST_CMD}}`: `swift test` when a SwiftPM package sits beside the project, otherwise `xcodebuild test -project <Name>.xcodeproj -scheme <scheme> -destination 'platform=iOS Simulator,name=<device>' 2>&1 | tail -20`
 
 For a plain SwiftPM package: `{{BUILD_CMD}}` is `swift build` and `{{TEST_CMD}}` is `swift test`.
 
@@ -38,7 +38,7 @@ git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xa
 git diff {{DEFAULT_BRANCH}}...HEAD --name-only --diff-filter=d -- '*.swift' | xargs swiftformat --lint
 ```
 
-In a dual-runner repo `{{TEST_CMD}}` is `swift test`, and CLAUDE.md's "How to test" gets a second code block under the first, after the line "Simulator suite (slow, `/release` step 3 runs it):", holding the `xcodebuild test` line. `.claude/test-commands` holds both.
+In a dual-runner repo `{{TEST_CMD}}` is `swift test`, and CLAUDE.md's "How to test" gets a second code block under the first, after the line "Simulator suite (slow, `/release` step 3 runs it):", holding the `xcodebuild test` line above.
 
 A repo with no code yet: use the project's intended name as the scheme, the newest iPhone simulator from `xcrun simctl list devices available`, and `swift build` plus `swift test` for a package. Say in the summary that the scheme is a guess until the project exists.
 
@@ -62,17 +62,6 @@ None beyond SETUP's table.
 | `scripts/translate.py` | `scripts/translate.py` | with the `translate` skill |
 
 The rule files are Pulse's, kept as working examples of the shape: short, pattern-shaped lessons, one file per layer. Their code samples and a few lines name Pulse types and views. After copying, do four things and no more: replace the names that begin with `Pulse` (`PulseApp`, `PulseCore`, `PulseTests`, `import Pulse`) with the project's; delete a section whose subject the project does not have (Localization without a String Catalog); check each rule's `paths:` patterns against the project's files with Glob and adjust a pattern that matches none (After setup says why); and keep every other lesson as it is, even where its example names a Pulse view (`HeroHeaderView`, `CityPickerView`), because the example still shows the pattern. A rule file the project has no layer for is not copied. New lessons are appended to these files as they emerge. After setup says what their frontmatter does.
-
-## Test commands
-
-Lines for `.claude/test-commands`, one per line, run exactly as written. Fill the bracketed values with the project, scheme and device from Commands. Keep the `swift test` pair only when a SwiftPM package exists, and the two `xcodebuild` lines only when an Xcode project exists.
-
-```
-swift test
-swift test --filter <filter>
-xcodebuild test -project [kit: Name].xcodeproj -scheme [kit: scheme] -destination 'platform=iOS Simulator,name=[kit: device]' 2>&1 | tail -20
-xcodebuild test -project [kit: Name].xcodeproj -scheme [kit: scheme] -destination 'platform=iOS Simulator,name=[kit: device]' -only-testing:<filter> 2>&1 | tail -20
-```
 
 ## MCP
 

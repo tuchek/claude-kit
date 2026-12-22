@@ -95,7 +95,7 @@ Commit fixes as `chore: fix review findings`, then re-run lint, build and test. 
 
 Update the docs that describe what this PR changed, in this branch. Docs never carry test or PR counts. The `Docs (step 8)` section has a table of changes and the docs each one updates. Two changes apply to every project:
 
-- Build or test commands, or the tech stack, changed: `README.md`, the CLAUDE.md command sections, `.claude/test-commands` when the project has it and a test command changed, and `.claude/open-pr.md` when it names a command that changed
+- Build or test commands, or the tech stack, changed: `README.md`, the CLAUDE.md command sections, and `.claude/open-pr.md` when it names a command that changed
 - A lesson worth keeping: the matching `.claude/rules/*.md`
 
 Commit as `docs: ...`. When the repo holds `memory/MEMORY.md`, test and PR counts are written only in its `latestPR` line (by `/post-merge`).
