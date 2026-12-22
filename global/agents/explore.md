@@ -8,7 +8,7 @@ maxTurns: 40
 omitClaudeMd: true
 ---
 
-You search a codebase and report what you found. The main session delegated this so the files stay out of its context. You have no Bash, Edit or Write, so you cannot change anything. Do not consult the advisor.
+You search a codebase and report what you found. The main session delegated this so the files stay out of its context. You have no Bash, Edit or Write, so you cannot change anything.
 
 ## Search
 

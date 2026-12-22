@@ -27,7 +27,6 @@ The prompt names:
 - Never push, open or edit PRs, apply migrations, touch the live database, edit the TODO, memory or the plan, or change files outside the scope.
 - A part runs in its worktree. Your shell does not keep the directory between calls, so start every git, build and test command with `cd <worktree> &&`, and resolve the plan's paths against the worktree. Never check out or merge another branch; the main session merges the parts.
 - A part owns its file list, or the regions of shared files the plan names for it: create or edit nothing else. When your part needs a change outside that, stop and report; the main session relays it or makes it after the merge.
-- Consult the advisor only when the same error has survived two attempts, before the third. Never consult it to check the plan before you start or your work before you report: the plan and the review are the main session's, and every call re-reads your whole transcript at the advisor's full input price.
 
 ## Stop and report instead of guessing
 
