@@ -18,7 +18,7 @@
 #   8. Frontmatter: every top-level key in a SKILL.md, agent or rule file under template/,
 #      stacks/ and global/ is one Claude Code reads (a key it ignores is a silent no-op).
 #   9. Dead names: no hook matcher names MultiEdit, and global/settings.json has no
-#      subagentStatusLine and no autoMode.
+#      subagentStatusLine, no autoMode and no advisorModel.
 #  10. Round trip: tools/restore.sh into an empty config folder, then tools/snapshot.sh
 #      --check against it, finds no drift.
 #  11. Pipeline sections: every "## <name> (step N)" heading of template/dot-claude/
@@ -83,7 +83,7 @@ for s in $stacks; do
     fail "$s: STACK.md is missing"
     continue
   fi
-  for sec in "Detect" "Commands" "Tokens" "Files" "Test commands" "MCP" "After setup" "Slots"; do
+  for sec in "Detect" "Commands" "Tokens" "Files" "MCP" "After setup" "Slots"; do
     $GREP -qxF "## $sec" "$sheet" || fail "$s: STACK.md has no '## $sec' section"
   done
   sheet_slots=$($GREP -E "$SLOT_HEAD_RE" "$sheet" | sed 's/^### //' | sort)
@@ -236,7 +236,7 @@ done
 
 # --- 7. Scripts parse -------------------------------------------------------
 
-for f in template/scripts/*.sh global/hooks/*.sh global/skills/autopilot/run.sh tools/*.sh $(find stacks -name '*.sh'); do
+for f in template/scripts/*.sh global/hooks/*.sh tools/*.sh $(find stacks -name '*.sh'); do
   [ -f "$f" ] || continue
   bash -n "$f" 2>/dev/null || fail "$f: bash -n reports a syntax error"
 done
@@ -292,9 +292,9 @@ for j in $(find template stacks global -name '*.json' | sort); do
 done
 $GREP -qE '"[A-Za-z|]*MultiEdit[A-Za-z|]*"' SETUP.md && fail "SETUP.md has a quoted matcher naming MultiEdit: its jq filter must match the hooks' matcher, Edit|Write"
 if [ -f global/settings.json ]; then
-  for k in subagentStatusLine autoMode; do
+  for k in subagentStatusLine autoMode advisorModel; do
     if jq -e --arg k "$k" 'has($k)' global/settings.json >/dev/null 2>&1; then
-      fail "global/settings.json has $k, which does not belong in the snapshot (subagentStatusLine is gone, autoMode is machine-local)"
+      fail "global/settings.json has $k, which does not belong in the snapshot (subagentStatusLine is gone, autoMode is machine-local, the advisor is gone)"
     fi
   done
 else

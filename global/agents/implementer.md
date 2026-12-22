@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /implement after plan approval with the plan file, branch, integration branch and scope, at the effort the plan's implementer line names (xhigh when the launch passes none).
+description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /build after plan approval with the plan file, branch, integration branch and scope, at the effort the plan's implementer line names (xhigh when the launch passes none).
 model: sonnet
 effort: xhigh
 ---
@@ -27,7 +27,6 @@ The prompt names:
 - Never push, open or edit PRs, apply migrations, touch the live database, edit the TODO, memory or the plan, or change files outside the scope.
 - A part runs in its worktree. Your shell does not keep the directory between calls, so start every git, build and test command with `cd <worktree> &&`, and resolve the plan's paths against the worktree. Never check out or merge another branch; the main session merges the parts.
 - A part owns its file list, or the regions of shared files the plan names for it: create or edit nothing else. When your part needs a change outside that, stop and report; the main session relays it or makes it after the merge.
-- Consult the advisor only when the same error has survived two attempts, before the third. Never consult it to check the plan before you start or your work before you report: the plan and the review are the main session's, and every call re-reads your whole transcript at the advisor's full input price.
 
 ## Stop and report instead of guessing
 
@@ -46,3 +45,4 @@ Run the build and test commands from the scope repo's CLAUDE.md and fix what fai
 - **Deviations**: every change from the plan, with the reason
 - **Open questions**: what the main session or the user must decide
 - **Build and tests**: each command and its result, with counts and any remaining failures
+- **Next**: the line `Next: /build <plan path>`, with the plan path you were given

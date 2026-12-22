@@ -205,16 +205,14 @@ absent=".claude/skills/open-pr .claude/skills/release .claude/skills/show-todo"
 rules=0
 case $stack in
   ios | android)
-    require="$require .claude/test-commands .claude/settings.json"
+    require="$require .claude/settings.json"
     rules=1
     ;;
   web)
-    require="$require .claude/test-commands"
     absent="$absent .claude/settings.json"
     ;;
   backend)
     require="$require .claude/settings.json .claude/skills/new-migration/SKILL.md"
-    absent="$absent .claude/test-commands"
     rules=1
     ;;
 esac

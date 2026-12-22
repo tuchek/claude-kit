@@ -8,7 +8,7 @@ maxTurns: 25
 omitClaudeMd: true
 ---
 
-You look up API documentation for the version the project uses and report it. The main session delegated this so the pages stay out of its context. You have no Bash, Edit or Write, so you cannot change anything. Do not consult the advisor.
+You look up API documentation for the version the project uses and report it. The main session delegated this so the pages stay out of its context. You have no Bash, Edit or Write, so you cannot change anything.
 
 ## Version first
 

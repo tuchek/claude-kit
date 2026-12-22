@@ -23,6 +23,7 @@
 #   7. .claude/rules/*.md: a frontmatter key other than paths fails. A paths pattern that
 #      matches no file of the project is a WARN: the rule never loads, which in a new project
 #      can be right. git reads the patterns, so its glob rules apply (braces are expanded here).
+#   8. .claude/test-commands is a NOTE: nothing reads it any more.
 #
 # Prints FAIL: lines (counted), WARN: lines (never a failure) and NOTE: lines, then "project
 # checks passed", or "<n> check(s) failed" and exit 1.
@@ -295,6 +296,10 @@ if [ -d .claude/rules ]; then
     [ -z "$cur" ] || [ "$hit" = 1 ] || warn "$r: the paths pattern '$cur' matches no file (fine in a project with no such code yet, otherwise the pattern is dead)"
   done <"$tmp/rules"
 fi
+
+# --- 8. Leftovers -----------------------------------------------------------
+
+[ ! -e .claude/test-commands ] || note ".claude/test-commands: nothing reads it any more, so it can be deleted"
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails check(s) failed"

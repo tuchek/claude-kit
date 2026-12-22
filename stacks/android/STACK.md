@@ -18,7 +18,7 @@ Flavors:
 | Flavor | Signal | Effect |
 |---|---|---|
 | Standard app | one app module, no `productFlavors { }` | the defaults in Commands apply as written |
-| Product flavors | `productFlavors { }` in the app module's build file | task names carry the flavor (`assembleDemoDebug`): take the real names from `./gradlew tasks --all` and rewrite the build, test and test-commands lines |
+| Product flavors | `productFlavors { }` in the app module's build file | task names carry the flavor (`assembleDemoDebug`): take the real names from `./gradlew tasks --all` and rewrite the build and test lines |
 | Other module name | the app module is not `app` | replace `app/` in every path this sheet and its two rule files name (lint report, bundle folder, source folders, `strings.xml`) |
 | Compose UI | `androidx.compose` dependencies in the app module's build file or `gradle/libs.versions.toml` | install `rules/compose-ui.md`; an empty repo gets it too, since the pre-plan skills assume Compose |
 
@@ -31,7 +31,7 @@ Defaults for a standard single-module app, taken from the docs and not run again
 | Token | Default |
 |---|---|
 | `{{BUILD_CMD}}` | `./gradlew assembleDebug` |
-| `{{TEST_CMD}}` | `./gradlew testDebugUnitTest` (local unit tests only; the instrumented suite is a separate command, see Test commands) |
+| `{{TEST_CMD}}` | `./gradlew testDebugUnitTest` (local unit tests only; the instrumented suite is a separate command, `./gradlew connectedDebugAndroidTest`) |
 | `{{SRC_DIR}}` | `app/src/main` |
 | `{{TEST_DIR}}` | `app/src/test app/src/androidTest` (two folders, space separated: the `/release` grep appends `/` to the last one) |
 
@@ -60,18 +60,6 @@ None beyond SETUP's table.
 | `dot-claude/settings.json` | `.claude/settings.json` | always |
 | `dot-claude/rules/compose-ui.md` | `.claude/rules/compose-ui.md` | Compose UI (see Detect) |
 | `dot-claude/rules/tests.md` | `.claude/rules/tests.md` | always |
-
-## Test commands
-
-```
-./gradlew testDebugUnitTest
-./gradlew testDebugUnitTest --tests <filter>
-./gradlew connectedDebugAndroidTest   # needs a device or emulator
-```
-
-- `<filter>` takes one test class or method name, bare or in single quotes.
-- `connectedDebugAndroidTest` has no filter line, needs a connected device or emulator, and the `tests` agent runs it with a 600000 ms timeout. Keep the line only when the project has instrumented tests (`app/src/androidTest/`); an empty repo keeps it, since `rules/tests.md` describes where they go.
-- With product flavors the task names change (see Detect).
 
 ## MCP
 
@@ -142,7 +130,7 @@ None apply; verify APIs with the `docs` agent. Google's Android skills plugin wo
 - **Strings**: user-visible text is never a string literal in Kotlin. It lives in `app/src/main/res/values/strings.xml`, with translations in `values-<qualifier>/` folders next to it.
 - **TODO annotations**: write them as comments (`// TODO(1): ...`). In Kotlin code `TODO(...)` is the standard-library function that throws `NotImplementedError`.
 - **SDK location**: Gradle finds the Android SDK through `ANDROID_HOME` (`ANDROID_SDK_ROOT` is deprecated). `local.properties` is git-ignored, so a fresh git worktree has none: set `ANDROID_HOME` or copy the file from the main checkout before running Gradle there.
-- **Instrumented tests**: `./gradlew connectedDebugAndroidTest` runs `app/src/androidTest/` and needs a device or emulator. It has no `--tests` line in `.claude/test-commands`, and the `tests` agent runs it with a 600000 ms timeout. [kit: delete this bullet when the project has code and no instrumented tests; an empty repo keeps it]
+- **Instrumented tests**: `./gradlew connectedDebugAndroidTest` runs `app/src/androidTest/` and needs a device or emulator. Run it with a 600000 ms timeout. [kit: delete this bullet when the project has code and no instrumented tests; an empty repo keeps it]
 
 ### claude.quality
 

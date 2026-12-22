@@ -27,7 +27,7 @@ Supabase add-on: `@supabase/ssr` or `@supabase/supabase-js` in the dependencies.
 The package manager follows the lockfile: `package-lock.json` is npm, `pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock` or `bun.lockb` bun, none npm. Below, `<pm>` stands for it. The defaults are for a repo with no code yet, using the scripts a framework starter writes.
 
 - **`{{BUILD_CMD}}`**: `<pm> run build`, the `build` script as it is. static: `# no build step: the files are served as they are`.
-- **`{{TEST_CMD}}`**: `<pm> test` or `<pm> run test`, the `test` script. With no `test` script yet, write `# no tests yet` and leave `.claude/test-commands` with no command line. static: `node --test <test folder>` when tests exist, otherwise `# no tests yet`.
+- **`{{TEST_CMD}}`**: `<pm> test` or `<pm> run test`, the `test` script. With no `test` script yet, write `# no tests yet`. static: `node --test <test folder>` when tests exist, otherwise `# no tests yet`. A project with a `test:e2e` script lists `<pm> run test:e2e` as a second command in CLAUDE.md's "How to test", because `/release` step 3 runs it.
 - **`{{LINT_CMD}}`**: `<pm> run lint`, the `lint` script. static: `git ls-files '*.js' '*.mjs' ':!*/vendor/*' | xargs -n1 node --check`, with the project's vendored folders in the `:!` pathspec.
 - **`{{SRC_DIR}}` and `{{TEST_DIR}}`**: react-next `app` (add `lib` and `components` when they exist) and `e2e` or `tests`; astro `src` for both when tests sit beside the code. Repeating the same folder is harmless: the `/release` TODO gate lists a hit twice. static takes neither: the pages sit in the repo root, so no folder pair covers the site, and the command of the TODO gate in `.claude/release.md` becomes `git grep -nF -e 'TODO(0)' -e 'TODO(1)' -- '*.html' '*.css' '*.js' '*.mjs' ':!*/vendor/*'`, with the project's vendored folders in the `:!` pathspec, as in `{{LINT_CMD}}` (`:!*/vendor/*` skips a `vendor` folder below the root only: a root-level one is `:!vendor/*`, in both commands). It reads tracked files only, so `.claude/worktrees/` and the docs that quote the markers stay out.
 
@@ -85,27 +85,6 @@ An extension may be added to both lists when the project has such files and its 
 
 The skills the pre-plan slot names come from `packs/vercel-web/`, not from this folder. Static sites take no rule and no auditor. The auditors carry one `[kit:]` marker each for their scan paths, and `components.md`, `api-routes.md` and `tests.md` carry one for the tools they assume: resolve them against the project.
 
-## Test commands
-
-Lines for `.claude/test-commands`, one command per line, run exactly as written. `npm` is shown: use the project's package manager and run each line once to confirm it works.
-
-**react-next, astro**:
-
-```
-{{TEST_CMD}}
-npm run test -- <filter>
-```
-
-Add `npm run test:e2e` and `npm run test:e2e -- <filter>` when the project has a Playwright suite behind a `test:e2e` script. Keep watch and UI modes (`vitest`, `playwright test --ui`) out of the file. With no test script yet, keep no command line.
-
-**static**:
-
-```
-node --test <filter>
-```
-
-Add the project's own suite line, such as `node --test "worker/test/*.test.js"`, when it has one. A static site with no test folder keeps no command line, the same as the other flavors with no test script: skip the block above too.
-
 ## MCP
 
 The core `.mcp.json` carries the `supabase` entry only: the workflows reach GitHub through the `gh` CLI, so no GitHub server is installed. Keep or delete:
@@ -119,7 +98,7 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
 
 - **Tools**: `jq` must be on PATH (the hook reads the edited path from its stdin with it), plus Node and the project's package manager. Install the dependencies, so that `node_modules/.bin` exists: the hook exits quietly without it and nothing is formatted.
 - **Prettier and ESLint** (react-next, astro): both must be devDependencies with a config, before the hook is copied. Install what is missing with the project's package manager, or leave the hook out and say so in the commit message. The plugins each extension needs are in the Tokens section.
-- **Ignore files**: list `.claude/` and `.agents/` in ESLint's global ignores and in `.prettierignore`, besides build output and `node_modules`. `/implement` worktrees live under `.claude/worktrees/` and each is a full checkout (with generated types once built), ESLint 9 does not skip dot-directories, and the pack skills are not project code. A generated file Prettier would rewrite goes in `.prettierignore` too: with Supabase, the file `supabase gen types` writes (a regeneration undoes any formatting), and `package-lock.json`. Not verified for this sheet: the hook runs from the main checkout, where those ignores apply, so it may skip a file edited inside a worktree, depending on where the project's ESLint version looks up its config. `/open-pr` checks the changed files either way.
+- **Ignore files**: list `.claude/` and `.agents/` in ESLint's global ignores and in `.prettierignore`, besides build output and `node_modules`. `/build` worktrees live under `.claude/worktrees/` and each is a full checkout (with generated types once built), ESLint 9 does not skip dot-directories, and the pack skills are not project code. A generated file Prettier would rewrite goes in `.prettierignore` too: with Supabase, the file `supabase gen types` writes (a regeneration undoes any formatting), and `package-lock.json`. Not verified for this sheet: the hook runs from the main checkout, where those ignores apply, so it may skip a file edited inside a worktree, depending on where the project's ESLint version looks up its config. `/open-pr` checks the changed files either way.
 - **Tailwind v4** (react-next): `prettier-plugin-tailwindcss` needs `tailwindStylesheet` in the Prettier config, set to the global stylesheet (`./app/globals.css` in a create-next-app project). Without it the plugin sorts the theme's own classes first as unknown ones.
 - **Backend check** (Supabase add-on with a companion backend repo): in the Preflight section (step 1) of `.claude/open-pr.md`, the paths whose change means a schema change are the generated types file (`lib/supabase/database.types.ts`, or wherever `supabase gen types` writes) and the service layer that reads the schema. Name them in that marker.
 - **Hook smoke test**: pick a linted file that is already clean and run
@@ -279,7 +258,6 @@ none
 
 Everything here is gated: a small diff skips it all.
 
-- **Inline review**: review the diff against the plan. Read `git diff {{DEFAULT_BRANCH}}...HEAD` and the approved plan, check that every change matches the plan, and look for bugs, regressions and rule violations from `.claude/rules/` and CLAUDE.md.
 - **`/code-review`** only when the user asks for it. In a past project it used up the usage limit before reporting, so it is never part of the default run.
 **react-next**:
 - **UI files**: when the diff touches `*.tsx` or `*.css`, also invoke `web-design-guidelines` on those changed files.
@@ -323,7 +301,7 @@ A static site with no `package.json` has no version file: the tag is the version
 
 ### release.audit
 
-Same reviews as `/open-pr` step 6b, over `main...{{DEFAULT_BRANCH}}`: an inline review of the diff against the plans of the PRs it holds, plus `web-design-guidelines` on the UI files that step names, changed in that range. `/code-review` only when the user asks.
+Over `main...{{DEFAULT_BRANCH}}`: an inline review of the diff against the plans of the PRs it holds, because a PR under the size gate had no reviewer, plus `web-design-guidelines` on the UI files that `/open-pr` step 6b names, changed in that range. `/code-review` only when the user asks.
 
 **react-next, astro**:
 
