@@ -32,7 +32,7 @@ Run the steps in order. Stop and report if any step fails.
 ## 1. Pre-Flight
 
 - Run `git branch --show-current`. If the current branch is `<integration>` or `main`, stop: never open a PR from an integration branch. Report and ask the user to branch first.
-- Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages (the `/push` grouping rules); memory files, when the repo holds any, go in their own `chore: memory` commit. Do not ask.
+- Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages; memory files, when the repo holds any, go in their own `chore: memory` commit. Do not ask.
 - Run `git log <integration>..HEAD --oneline` to see all commits that will be in this PR. If there are none, stop: nothing to PR.
 - Run the `Preflight (step 1)` section: its bullets continue this list.
 - Do steps 6a and 6b now and launch 6c's agents, so that they read while steps 2 to 5 run. If a step stops the run, stop the agents too.

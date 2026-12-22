@@ -25,10 +25,6 @@
     "defaultMode": "auto"
   },
   "model": "opusplan",
-  "skillOverrides": {
-    "fix-audits": "off",
-    "push": "off"
-  },
   "hooks": {
     "SessionStart": [
       {

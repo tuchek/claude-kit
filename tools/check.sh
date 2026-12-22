@@ -236,7 +236,7 @@ done
 
 # --- 7. Scripts parse -------------------------------------------------------
 
-for f in template/scripts/*.sh global/hooks/*.sh global/skills/autopilot/run.sh tools/*.sh $(find stacks -name '*.sh'); do
+for f in template/scripts/*.sh global/hooks/*.sh tools/*.sh $(find stacks -name '*.sh'); do
   [ -f "$f" ] || continue
   bash -n "$f" 2>/dev/null || fail "$f: bash -n reports a syntax error"
 done

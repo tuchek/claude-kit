@@ -32,7 +32,7 @@ Machine config (workflow skills, subagents, hooks, the global CLAUDE.md, setting
 
 ### Trying Code Mode
 
-Code Mode (experimental, Claude Code 2.1.323 or later) has Claude write one script that makes many tool calls, which cuts the round trips that each re-read the whole context. Nothing in this kit turns it on. Start a trial per shell with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude` and choose "Yes, turn on Code Mode" in the dialog the session opens with: its default answer starts without it. It runs only in an interactive terminal session: a headless `claude -p` run with the switch set gets the normal tool list (checked on 2.1.332, 30 Nov 2026), so autopilot is unaffected.
+Code Mode (experimental, Claude Code 2.1.323 or later) has Claude write one script that makes many tool calls, which cuts the round trips that each re-read the whole context. Nothing in this kit turns it on. Start a trial per shell with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude` and choose "Yes, turn on Code Mode" in the dialog the session opens with: its default answer starts without it. It runs only in an interactive terminal session: a headless `claude -p` run with the switch set gets the normal tool list (checked on 2.1.332, 30 Nov 2026).
 
 The docs say an agent with a `tools` list needs `REPL` in it to use Code Mode, so `Explore`, `reviewer`, `docs` and `second-opinion` stay out. Two things they do not say were checked in a scratch repo on 2.1.346 (12 Dec 2026), with a hook that logged every tool call:
 
