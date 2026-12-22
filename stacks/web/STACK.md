@@ -301,7 +301,7 @@ A static site with no `package.json` has no version file: the tag is the version
 
 ### release.audit
 
-Same reviews as `/open-pr` step 6b, over `main...{{DEFAULT_BRANCH}}`: an inline review of the diff against the plans of the PRs it holds, plus `web-design-guidelines` on the UI files that step names, changed in that range. `/code-review` only when the user asks.
+Over `main...{{DEFAULT_BRANCH}}`: an inline review of the diff against the plans of the PRs it holds, because a PR under the size gate had no reviewer, plus `web-design-guidelines` on the UI files that `/open-pr` step 6b names, changed in that range. `/code-review` only when the user asks.
 
 **react-next, astro**:
 
