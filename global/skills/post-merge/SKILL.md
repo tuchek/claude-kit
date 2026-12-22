@@ -26,7 +26,7 @@ git pull
 
 ## 2. Worktrees
 
-The merged work is in the base now, so remove the trees `/implement` gave its parts:
+The merged work is in the base now, so remove the trees `/build` gave its parts:
 
 1. `git worktree list`. Under `.claude/worktrees/`, take each tree on a branch `<merged branch>-<suffix>`, and each detached `wt-*` an older run left. Leave `agent-*` trees alone: the Agent tool owns them and may be running one in another session.
 2. `git worktree remove <path>` for each, never `--force`: a refusal means uncommitted work, so report the tree and leave it.

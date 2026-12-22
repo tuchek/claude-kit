@@ -6,7 +6,7 @@ user-invocable: true
 
 # Implement Workflow
 
-Plan in plan mode, hand the approved plan to implementers, review their work against the plan, ship through `/open-pr`. Run the steps in order; none is optional because a change looks simple.
+Plan in plan mode, get the plan approved, and hand it to `/build`, which implements, reviews and ships it. Run the steps in order; none is optional because a change looks simple.
 
 ## Plan Mode Comes First
 
@@ -14,7 +14,7 @@ Enter plan mode with `EnterPlanMode` before step 1 and stay in it through step 4
 
 Every run plans and waits for the user's approval before any code is written. A one-line fix is something the user describes directly; invoking `/implement` is their signal that the work needs a plan. Skipped plans produced rework, missed edge cases and quality regressions: the plan is the quality gate.
 
-**Continuing an approved plan.** When the user asks you to continue a plan they already approved (the context was cleared or compacted, or it is a new session), do not plan again: read the plan, check how far the work has come (the branch, its commits, any implementer still running) and pick up at the step that follows. Any other invocation is a new task and gets a new plan.
+**An approved plan is not planned again.** When the user asks you to continue one (the context was cleared or compacted, or it is a new session), call `/build <plan path>` and skip the steps below. Any other invocation is a new task and gets a new plan.
 
 ## Project Contract
 
@@ -78,63 +78,6 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 - **Complex plan** (an implementer line that names Opus or `max`, parallel parts, or backend schema, RLS or persisted-data changes): launch the `second-opinion` agent with the plan path, and fold in what holds up before asking for approval. Skip it when you are planning on Fable: it would be the same model reading its own plan.
 - **Ask for approval and wait.** Nothing is written until the user accepts the plan; revisions they ask for go into the plan first.
 
-## 5. Start at Once
+## 5. Hand Over
 
-After approval, start immediately: no model check, no question. The implementers launch first; the backend work (step 6) happens while they run.
-
-1. Branch off the integration branch with the type prefix (`feature/`, `fix/`, `chore/`, `refactor/`).
-2. **Without parallel parts**: launch the `implementer` agent with the plan file path, the branch, the integration branch and the scope: the repo and the part of the plan it implements (one launch per repo). Pass the line's effort as the Agent tool's `effort` on every launch, and `model: "opus"` when the line says Opus. Stages launch one at a time, each a new `implementer` with its own line, once the stage before it has reported and you have looked over its commits.
-3. **With parallel parts**: when the parts build against each other's code, first write the skeleton yourself from the plan's Contract. In Swift that is every planned new file as a stub carrying the contract's signatures (bodies that compile, `fatalError("skeleton")` where a value is needed), the mock service complete, Package.swift `sources:` updated and `swift build` green, in one commit `feat: skeleton for <feature>`. In Kotlin or TypeScript the same: stubs that compile (`TODO("skeleton")`, `throw new Error("skeleton")`) and a green `assembleDebug` or `tsc --noEmit`. Parts that share only names, like the sections of one page, need no skeleton. Then give each part a tree and a branch off the feature branch:
-
-   ```bash
-   git worktree add .claude/worktrees/wt-<part> -b <feature-branch>-<part> <feature-branch>
-   ```
-
-   `.claude/worktrees/` is excluded through `.git/info/exclude`. A tree left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). Make the trees this way rather than with the Agent tool's `isolation: "worktree"`: that tree starts from the remote default branch, not from your feature branch and its skeleton, and `/post-merge` removes trees by these names and leaves the Agent tool's own alone. The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. A new tree holds only tracked files: before launching, install what the build needs in it (`npm ci`) and copy the ignored local config it reads (`.env.local`, Android's `local.properties` unless `ANDROID_HOME` is set). Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base and its files or regions, with its own effort and model passed as in 2.
-
-Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
-
-## 6. Backend (when applicable), While the Implementers Run
-
-In the backend repo:
-
-1. Branch off its integration branch with the same type prefix
-2. Create migrations with its migration skill (`/new-migration`, which the kit's backend sheet installs), which applies them to the live database and verifies with `supabase migration list`
-3. Update its API contracts in the same PR
-4. `gh pr create --base <its integration branch>`
-
-Do not wait for the merge. The client PR body opens with `**Prerequisite:** <backend repo> #N`, the line `/merge-it` reads to merge both in order. If writing the SQL changes the contract the plan gave the implementers (an RPC's name, arguments or columns), send the change to the implementer that owns the live service with `SendMessage`.
-
-## 7. Merge and Verify (parallel parts only)
-
-When every part has reported, in the main checkout on the feature branch:
-
-```bash
-git merge --no-edit <feature-branch>-<part> && git merge --no-edit <feature-branch>-<other part>
-```
-
-Disjoint file lists merge clean, and a conflict there means the plan's split was wrong. Parts that own regions of one file can conflict where the regions meet. Resolve either by hand, then add the wiring the plan left to you. Run the project's build and tests on the merged tree: each part verified itself alone, and this is the first build of their work together. Fix a small integration gap directly and commit it; a larger one goes where step 8 sends a fix, and you merge the new commits and build again. Leave the trees and part branches in place: a fix in steps 8 and 9 can still go back to the part that owns the file, and `/post-merge` removes them after the merge.
-
-## 8. Review
-
-Review `git diff <integration branch>...HEAD` against the plan and `.claude/rules`, and weigh every report's deviations. Name the deviations you keep in the PR summary.
-
-Where a fix goes:
-
-- **Small**: make it yourself and commit it.
-- **Larger, in what an implementer just built**: back to that implementer with `SendMessage`, then review its new commits. Check its size first: the notification that it stopped reports `subagent_tokens`, and past about 300k a fresh `implementer` is cheaper, briefed with the plan path, the branch, the findings and the files, at the same model and effort.
-- **Work that needs its own plan**, even on the same code: a fresh implementer.
-
-A resumed agent re-reads everything it has seen on every step, and re-caches all of it once it has sat idle for a few minutes, so a second round on a large agent is the most expensive way to make a change.
-
-When this review runs on Sonnet (`opusplan` outside plan mode), consult the advisor on the diff against the plan before `/open-pr`. On Opus or Fable the review is already the stronger model's, so skip the consult.
-
-When the task is a tracker package, tick its items in the tracker on this branch and commit `docs: tick off <package>`; `/post-merge` reads the tracker to name the next package.
-
-## 9. Ship
-
-Invoke `/open-pr` rather than running its steps by hand: the skill is the checklist.
-
-## 10. Report
-
-Tell the user the PR is ready with the URL.
+After approval, call `/build <plan path>` at once: no model check, no question. Planning ran at the session's effort, and `/build` pins its own for the rest.

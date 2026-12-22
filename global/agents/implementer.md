@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /implement after plan approval with the plan file, branch, integration branch and scope, at the effort the plan's implementer line names (xhigh when the launch passes none).
+description: Implements an approved /implement plan on a branch the main session already created, commits in logical units, runs the build and tests, and reports back. Launched by /build after plan approval with the plan file, branch, integration branch and scope, at the effort the plan's implementer line names (xhigh when the launch passes none).
 model: sonnet
 effort: xhigh
 ---
@@ -46,3 +46,4 @@ Run the build and test commands from the scope repo's CLAUDE.md and fix what fai
 - **Deviations**: every change from the plan, with the reason
 - **Open questions**: what the main session or the user must decide
 - **Build and tests**: each command and its result, with counts and any remaining failures
+- **Next**: the line `Next: /build <plan path>`, with the plan path you were given

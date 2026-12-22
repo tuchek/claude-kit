@@ -32,7 +32,7 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "",
+        "matcher": "startup|resume|clear",
         "hooks": [
           {
             "type": "command",
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'POST-COMPACTION REMINDER: the context was just compacted. Re-read memory/MEMORY.md, do NOT auto-resume, ask the user what to work on.'"
+            "command": "echo 'POST-COMPACTION REMINDER: the context was just compacted. If an approved plan was being built, call /build with its path and carry on. Otherwise re-read memory/MEMORY.md, do NOT auto-resume, ask the user what to work on.'"
           }
         ]
       }
