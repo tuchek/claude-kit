@@ -35,7 +35,7 @@ Run the steps in order. Stop and report if any step fails.
 - Run `git status --short`. If there are uncommitted changes, commit them now, grouped by logical unit with conventional messages; memory files, when the repo holds any, go in their own `chore: memory` commit. Do not ask.
 - Run `git log <integration>..HEAD --oneline` to see all commits that will be in this PR. If there are none, stop: nothing to PR.
 - Run the `Preflight (step 1)` section: its bullets continue this list.
-- Do steps 6a and 6b now and launch 6c's agents, so that they read while steps 2 to 5 run. If a step stops the run, stop the agents too.
+- Do steps 6a and 6b now and launch the `reviewer` and the auditors as 6c says, so that they read while steps 2 to 5 run. An extra that builds or runs the app (iOS `--sim`) waits for step 6. If a step stops the run, stop the agents too.
 
 ## 2. Lint (changed files only)
 
@@ -59,7 +59,7 @@ Run the `Localization (step 5)` section.
 
 ## 6. Review
 
-Each auditor is a fresh subagent context (~10k-token system prompt + file reads), and each review skill adds its own reading to this session. Gate and cap before launching.
+Each auditor is a fresh subagent context (~10k-token system prompt + file reads), and each review skill adds its own reading to this session. Gate and cap before launching. Step 1 has already done 6a and 6b and launched the agents: here, run only what is left, a review skill or an extra.
 
 ### 6a. Triage diff size
 
@@ -78,7 +78,7 @@ Run the `Reviews (step 6b)` section: it says which auditors or reviews run for w
 
 Launch in one message, and do not poll, sleep or check on them:
 
-- The `reviewer` agent, on every diff that passes the 6a gate, unless 6b picked `/code-review`, which does the same job. Pass the repo path, `<integration>`, the plan's path (`grep -l 'Branch: <branch>' ~/.claude/plans/*.md` finds it), the deviations you accepted and the scratchpad folder. Its file pins model and effort, so pass neither.
+- The `reviewer` agent, on every diff that passes the 6a gate, unless 6b picked `/code-review`, which does the same job. Pass the repo path, `<integration>`, the plan's path (the one `/build` was called with; in a new session, ``grep -lE '^Branch: `?<branch>`?( |$)' ~/.claude/plans/*.md`` finds it), the deviations you accepted and the scratchpad folder. Its file pins model and effort, so pass neither.
 - The auditor agents 6b picked, if any, with `model: "haiku"`.
 
 Auditors are read-only grep/read tasks and every finding is verified in step 7 before action; Haiku is a fraction of Sonnet's price with no quality impact behind that gate. If one auditor's findings prove consistently noisy across PRs, bump that one to `sonnet`. Agents report back automatically when done.
@@ -87,7 +87,7 @@ Run the review skills 6b picked, if any, in this session while the agents work, 
 
 ## 7. Fix Review Findings
 
-Wait for the reviewer and any auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2) so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped. Verify every finding before acting on it: automated reviews produce false positives.
+Wait for the reviewer and any auditors to report back. Fix valid findings whose lines are inside this PR's diff. Pre-existing issues in files the PR touched are not this PR's scope: invoke `/add-todo` for each (default P2), or list them in the PR body when the project keeps no TODO file, so nothing is silently dropped. A finding is a false positive if `.claude/rules/` says so; note why it was skipped. Verify every finding before acting on it: automated reviews produce false positives.
 
 Commit fixes as `chore: fix review findings`, then re-run lint, build and test. If nothing ran, or nothing valid was found, this step is a no-op.
 

@@ -19,7 +19,8 @@ The prompt names:
 
 ## Rules
 
-- Change nothing in the repo: no edits, commits, checkouts, installs, pushes or deploys, and nothing against a live service or database. Bash is for reading git, running the project's own tests, and small probes in the scratch folder.
+- Change nothing in the repo: no edits, commits, checkouts, installs, pushes or deploys, and nothing against a live service or database.
+- The main session lints, builds and tests in this same checkout while you read, so start no build, test suite, dev server or simulator there. Bash is for reading git and for small probes in the scratch folder.
 - Read the whole diff first, then the code around each change: its callers, the tests that cover it, and the rules in CLAUDE.md and `.claude/rules/`. Their session-start, planning, branching, PR, TODO and memory steps are the main session's, not yours.
 - Look for wrong results, unhandled empty, error and concurrent cases, broken callers, lost data, security holes, plan points that are missing or differ, and tests that would pass with the bug in place.
 - Confirm every finding before you report it: trace it through the code or reproduce it.
