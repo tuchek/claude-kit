@@ -47,6 +47,8 @@ This step commits nothing.
 
 If the repo has `memory/MEMORY.md`: update the `latestPR` entry (one line to a short paragraph: what merged, PR number, anything a fresh session needs to know) and fix any memory file the PR invalidated. When the repo has `agent_docs/device-checks.md`, file each item of the merged PR's Test Plan there instead of listing it in `latestPR`: under the group whose setup it needs (the file's header names them), ending in `(#N)`. When an open item already covers it, add `#N` to that item instead. Nothing when the Test Plan is empty. Commit both as `chore: memory after <branch> merge` and push. This is the only commit post-merge makes; skip it when nothing changed.
 
+Whether or not the repo has that file, go through the notes this work added to Claude's memory for the project. When one would hold in any project, propose it in the report as a line for Working Rules in `~/.claude/CLAUDE.md`, and name the note it replaces. Add the line and delete the note only after the user says yes.
+
 ## 5. Report and Hand Off
 
 Print what merged, the worktrees removed and the space freed, what was pruned or recorded, and the state of the integration branch. Then name the next item instead of asking:
@@ -54,4 +56,4 @@ Print what merged, the worktrees removed and the space freed, what was pruned or
 - **Tracker package**: when the merged PR names or edits a tracker (sections of `- [ ]` packages), its first package with open items in the tracker's **Order**, as `/implement <package> from <tracker>`.
 - **Otherwise** the item `/next` would pick (its step 1), as `/next`.
 
-End with one line: `/clear` is safe now, because the tracker, the TODO and `latestPR` hold the state.
+End with one line: `/clear` is safe now, because the tracker, the TODO and `latestPR` hold the state. When step 4 proposed a rule, end with that question instead: the proposal is only in this session.
