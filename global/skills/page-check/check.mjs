@@ -45,7 +45,7 @@ const USAGE = `usage: check.mjs [options] <url>...
   --help               this text
 
 Output: one JSON line per page and width.
-Exit: 0 clean, 1 when a page failed, 2 wrong usage or no Chrome.`;
+Exit: 0 clean, 1 when a page failed, 2 wrong usage, no Chrome or a crashed --run file.`;
 
 const OPTIONS = {
   width: { type: 'string', default: '390,1440' },
@@ -447,7 +447,14 @@ async function navigate(page, url) {
 // Runs in the page. The element named is the last one in the document that sticks out.
 function measureOverflow() {
   const width = document.documentElement.clientWidth;
-  const px = document.documentElement.scrollWidth - width;
+  // The viewport takes its overflow from <html>, or from <body> when <html> sets none. A page that
+  // hides it cannot scroll sideways, though scrollWidth still counts what sticks out.
+  const rootOverflow = getComputedStyle(document.documentElement).overflowX;
+  const viewportOverflow = rootOverflow === 'visible' && document.body
+    ? getComputedStyle(document.body).overflowX
+    : rootOverflow;
+  const cannotScroll = viewportOverflow === 'hidden' || viewportOverflow === 'clip';
+  const px = cannotScroll ? 0 : document.documentElement.scrollWidth - width;
   const clipped = (element) => {
     for (let box = element.parentElement; box && box !== document.documentElement; box = box.parentElement) {
       if (box !== document.body && getComputedStyle(box).overflowX !== 'visible') return true;
@@ -476,17 +483,37 @@ function layoutShift() {
   });
 }
 
+// A page can redirect by script in the middle of a measurement. Then the page it went to is measured.
+async function settled(work) {
+  try {
+    return await work();
+  } catch (error) {
+    if (!/navigated or closed|context was destroyed|cannot find .*context/i.test(error.message)) throw error;
+    await sleep(300);
+    return work();
+  }
+}
+
+// Runs in the page.
+function loadFinished() {
+  return new Promise((done) => {
+    if (document.readyState === 'complete') done(true);
+    else addEventListener('load', () => done(true));
+  });
+}
+
 async function inspect(page, url, width, settings, steps, out) {
   for (const domain of ['Page', 'Runtime', 'Network', 'Log']) await page.send(`${domain}.enable`);
   await emulate(page, width, settings);
   await steps.before?.(page);
   await navigate(page, url);
-  await page.eval('document.fonts.ready.then(() => true)');
-  await page.wait(settings.wait);
-  if (settings.eval) out.eval = await page.eval(settings.eval);
+  await settled(() => page.eval('document.fonts.ready.then(() => true)'));
+  await settled(() => page.wait(settings.wait));
+  if (!settings.noJs) await settled(() => page.eval(loadFinished));
+  if (settings.eval) out.eval = await settled(() => page.eval(settings.eval));
   if (steps.default) out.run = await steps.default(page);
-  Object.assign(out, await page.eval(measureOverflow));
-  out.cls = settings.noJs ? null : await page.eval(layoutShift);
+  Object.assign(out, await settled(() => page.eval(measureOverflow)));
+  out.cls = settings.noJs ? null : await settled(() => page.eval(layoutShift));
   if (settings.shot) out.shot = await page.shot();
 }
 
@@ -522,6 +549,10 @@ async function check(chrome, settings, steps, { url, width, name }, visits) {
   visits.current = { out, routes };
   watchNetwork(page, out);
   watchErrors(page, out);
+  // An open dialog stops the page, and a beforeunload one keeps it from leaving.
+  page.on('Page.javascriptDialogOpening', () => {
+    page.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+  });
   try {
     await withinLimit(inspect(page, url, width, settings, steps, out));
   } catch (error) {
@@ -572,6 +603,14 @@ async function main() {
     process.on(signal, async () => {
       await chrome.close();
       process.exit(130);
+    });
+  }
+  // What a --run file throws outside its own await chain, such as in a page.on listener.
+  for (const event of ['uncaughtException', 'unhandledRejection']) {
+    process.on(event, async (error) => {
+      console.error(`page-check: ${error?.stack ?? error}`);
+      await chrome.close();
+      process.exit(2);
     });
   }
   let code;

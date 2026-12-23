@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests global/skills/page-check/check.mjs: 21 cases against a fixture server of its own, about
+# Tests global/skills/page-check/check.mjs: 25 cases against a fixture server of its own, about
 # 30 s. Run it by hand after a change to page-check: tools/test-page-check.sh
 #
 # Needs node, Chrome (CHROME_PATH overrides the usual places), jq and perl. It takes a free port,
@@ -58,6 +58,10 @@ const pages = {
   '/error': '<script>console.error("boom"); null.x</script>',
   '/wide': '<div style="overflow:hidden"><p style="width:3000px">clipped</p></div>'
     + '<div class="wide card" style="width:600px;background:red">wide</div>',
+  '/hidden': '<style>body{overflow-x:hidden}</style><div style="width:2000px">cut off</div>',
+  '/dialogs': '<script>alert("a"); addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = "x"; });'
+    + 'addEventListener("pagehide", () => navigator.sendBeacon("/hit?dialogs-pagehide", "1"))</script><p>x</p>',
+  '/redirect': '<script>setTimeout(() => location.replace("/clean"), 350)</script>',
   '/em': '<style>p{color:red}@media(min-width:60em){p{color:blue}}</style><p>em</p>',
   '/motion': '<style>p{color:red}@media(prefers-reduced-motion:reduce){p{color:blue}}</style><p>motion</p>',
   '/js': '<p id="a">off</p><script>a.textContent = "on"</script>',
@@ -120,6 +124,14 @@ export default async (page) => {
   await page.type('hey');
   await page.click('#go');
   return { title: await page.eval('document.title'), early: await page.eval('window.early') };
+};
+EOF
+
+# Throws outside the awaited chain of its default export.
+cat >"$tmp/crash.mjs" <<'EOF'
+export default async (page) => {
+  page.eval('null.x');
+  await page.wait(500);
 };
 EOF
 
@@ -227,6 +239,19 @@ start writes-stopped --width 1200 --wait 1500 "$U/writes?stopped"
 start writes-allowed --width 1200 --wait 1500 --allow-writes "$U/writes?allowed"
 finish
 
+start hidden "$U/hidden"
+start dialogs --width 1200 "$U/dialogs" --eval 1
+start redirect --width 1200 "$U/redirect"
+start crash --width 1200 "$U/clean" --run "$tmp/crash.mjs"
+finish
+
+expect hidden 0 'length == 2 and all(.[]; .overflow == {px: 0, by: null})'
+expect dialogs 0 '.[0].stopped | length == 1 and (.[0] | endswith("dialogs-pagehide"))'
+expect redirect 0 '.[0] | .title == "T" and .errors == []'
+expect crash 2 'length == 0'
+if [ -n "$(ls "$TMPDIR")" ]; then
+  fail "these Chrome profiles were left behind: $(ls "$TMPDIR" | tr '\n' ' ')"
+fi
 expect 404 1 '.[0].status == 404'
 expect em100 0 ".[0].eval == $blue"
 expect em200 0 ".[0].eval == $red"

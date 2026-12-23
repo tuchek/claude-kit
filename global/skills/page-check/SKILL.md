@@ -32,6 +32,8 @@ Give `--shot` a scratch folder, not one in the repo, and read the PNGs: the JSON
 | `--shot <folder>` | a PNG per page and width: the viewport, the whole page with `--full`, one element with `--el <selector>` |
 | `--allow-errors` | report failures and exit 0 anyway |
 
+Dialogs (`alert`, `confirm`, `beforeunload`) are accepted at once, a "Delete?" too, which is harmless while writes are stopped.
+
 Leave `--allow-writes` off unless the check is about a write and the site talks to data that may change. `--help` prints the same list.
 
 ## Reading the output
@@ -40,7 +42,7 @@ Leave `--allow-writes` off unless the check is about a write and the site talks 
 |---|---|
 | `url`, `width` | the run |
 | `status`, `title` | the HTTP status of the page and its title. `status` is null when nothing answered |
-| `overflow` | sideways scroll: `px`, and `by`, the last element in the document that sticks out |
+| `overflow` | sideways scroll: `px`, and `by`, the last element in the document that sticks out. 0 when `html` or `body` hides it: what is cut off then shows in the PNG only |
 | `errors` | console errors and uncaught exceptions. A line starting with `page-check:` is the tool's own: a page not finished after 30 s, a selector that matches nothing, a step that threw |
 | `failed` | requests that got a status of 400 or more, or no answer |
 | `stopped` | writes the tool stopped. They are not failures, but a page that logs a stopped write as its own error still shows it in `errors` |
@@ -48,7 +50,7 @@ Leave `--allow-writes` off unless the check is about a write and the site talks 
 | `eval`, `run` | what `--eval` or the `--run` default export returned |
 | `shot` | the PNG's path |
 
-Exit 0 when every run is clean. 1 when a page answered with a status of 400 or more or did not answer, logged an error, had a failed request or scrolls sideways. 2 on wrong usage or no Chrome.
+Exit 0 when every run is clean. 1 when a page answered with a status of 400 or more or did not answer, logged an error, had a failed request or scrolls sideways. 2 on wrong usage, no Chrome, or a `--run` file that throws outside its own `await` chain.
 
 ## Steps of your own
 
@@ -81,5 +83,7 @@ export default async (page) => {
 
 - `status`, `errors` and `failed` come from the page itself. What goes wrong inside frames from other sites, popups and workers is not seen. Their writes are still stopped, and `--block` and `page.route` still apply to them.
 - A WebSocket opens with a GET, so what a page sends over one is not stopped.
+- `status` is the one of the URL you gave. When a script redirects right after load, the rest is measured on the page it went to.
+- A site with no favicon fails on `404 /favicon.ico`: block it with `--block '*/favicon.ico'`.
 - Headless Chrome is not Safari, Firefox or a phone: say what stays unchecked.
 - One page at a time, each in a fresh profile with no cookies or storage, 30 s each at most.
