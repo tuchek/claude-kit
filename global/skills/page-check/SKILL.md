@@ -83,6 +83,7 @@ export default async (page) => {
 
 - `status`, `errors` and `failed` come from the page itself. What goes wrong inside frames from other sites, popups and workers is not seen. Their writes are still stopped, and `--block` and `page.route` still apply to them.
 - A WebSocket opens with a GET, so what a page sends over one is not stopped.
+- With `--no-js` the page's timers don't run, so an `--eval` or `--run` step that waits on `setTimeout` inside the page never ends. Wait with `--wait` or `page.wait` instead.
 - `status` is the one of the URL you gave. When a script redirects right after load, the rest is measured on the page it went to.
 - A site with no favicon fails on `404 /favicon.ico`: block it with `--block '*/favicon.ico'`.
 - Headless Chrome is not Safari, Firefox or a phone: say what stays unchecked.
