@@ -1,6 +1,6 @@
 # Stack: Web
 
-Websites and web apps: a React or Next.js (App Router) app, an Astro site, or a static site with no tooling. The sheet covers the pre-PR pipeline (changed-file lint, build, test, review), the Prettier and ESLint hook, four auditors for React and Next.js code, and a Supabase add-on for apps that use it. A repo that also holds `supabase/` (migrations, edge functions) takes the backend sheet as well.
+Websites and web apps: a React or Next.js (App Router) app, an Astro site, or a static site with no tooling. The sheet covers the pre-PR pipeline (changed-file lint, build, test, review), the Prettier and ESLint hook, the `/verify` recipe for a rendered check, a PR check on GitHub, four auditors for React and Next.js code, and a Supabase add-on for apps that use it. A repo that also holds `supabase/` (migrations, edge functions) takes the backend sheet as well.
 
 Source: Magrathea-IT (astro), pulse-web (react-next, Supabase) and idlehandstv-web (static), December 2026.
 
@@ -73,6 +73,7 @@ An extension may be added to both lists when the project has such files and its 
 | Source (in this folder) | Destination | When |
 |---|---|---|
 | `dot-claude/settings.json` | `.claude/settings.json` | react-next and astro, when Prettier and ESLint are both devDependencies with a config (After setup): with ESLint missing, the hook fails every edit. Never for static. SETUP merges it into an existing `settings.json` |
+| `dot-claude/skills/verify/SKILL.md` | `.claude/skills/verify/SKILL.md` | every flavor |
 | `dot-claude/rules/components.md` | `.claude/rules/components.md` | react-next |
 | `dot-claude/rules/api-routes.md` | `.claude/rules/api-routes.md` | react-next with `next` |
 | `dot-claude/rules/tests.md` | `.claude/rules/tests.md` | react-next with a test runner |
@@ -83,16 +84,16 @@ An extension may be added to both lists when the project has such files and its 
 | `dot-claude/agents/react-performance-auditor.md` | `.claude/agents/react-performance-auditor.md` | react-next |
 | `dot-claude/agents/supabase-security-auditor.md` | `.claude/agents/supabase-security-auditor.md` | Supabase add-on |
 
-The skills the pre-plan slot names come from `packs/vercel-web/`, not from this folder. Static sites take no rule and no auditor. The auditors carry one `[kit:]` marker each for their scan paths, and `components.md`, `api-routes.md` and `tests.md` carry one for the tools they assume: resolve them against the project.
+The skills the pre-plan slot names come from `packs/vercel-web/`, not from this folder. Static sites take no rule and no auditor. The auditors carry one `[kit:]` marker each for their scan paths, and `components.md`, `api-routes.md` and `tests.md` carry one for the tools they assume: resolve them against the project. The `verify` skill is this project's recipe for the user-level `page-check`, and its markers are resolved with the site running (After setup).
 
 ## MCP
 
 The core `.mcp.json` carries the `supabase` entry only: the workflows reach GitHub through the `gh` CLI, so no GitHub server is installed. Keep or delete:
 
 - `astro-docs` (astro): add `"astro-docs": { "type": "http", "url": "https://mcp.docs.astro.build/mcp" }`.
-- `supabase` (Supabase add-on): read-only, fed `{{SUPABASE_PROJECT_REF}}` and the `SUPABASE_ACCESS_TOKEN` environment variable. Delete it without Supabase.
+- `supabase` (Supabase add-on): Supabase's hosted server, read-only, fed `{{SUPABASE_PROJECT_REF}}`. It takes no token. The user signs in once: `/mcp`, `supabase`, Authenticate, and chooses the organization that holds the project. Delete the entry without Supabase.
 
-The file holds only `${VAR}` substitutions, never a secret: the variables come from the shell or from the `env` block of the gitignored `.claude/settings.local.json`.
+The file never holds a secret. A server that needs one takes it as a `${VAR}` substitution, whose value comes from the shell or from the `env` block of the gitignored `.claude/settings.local.json`.
 
 ## After setup
 
@@ -108,7 +109,45 @@ The file holds only `${VAR}` substitutions, never a secret: the variables come f
   ```
 
   It formats the file in place, which changes nothing in a clean one, and must print `exit 0`. `exit 2` with ESLint's output means the lint config is not ready for that file type, or the file has a violation: fix the config first. Then run it on a copy of that file with a lint violation added (SETUP's verify step shows how): it must print `exit 2`. `exit 0` there means the hook never reached ESLint: check that both `case` patterns in `.claude/settings.json` hold bare pipes, and that the ESLint config covers that file type (an empty config lints nothing and warns about nothing).
-- **Static**: everything in the repo is public unless the host's ignore file hides it, and the kit adds files a site must not serve: `CLAUDE.md`, `CHANGELOG.md`, `.claude/`, `.agents/`, `agent_docs/`, `.mcp.json`, `scripts/` and a repo-root TODO. List each one in the ignore file (`.assetsignore` on Cloudflare Workers static assets, which also lists `.claude`, `.agents`, `CLAUDE.md`, `CHANGELOG.md` and `agent_docs` in the site this sheet came from). GitHub Pages published from a branch builds the site with Jekyll unless a `.nojekyll` file sits in the publishing source. Jekyll leaves out files and folders whose names start with `.` or `_`, so `.claude/`, `.agents/` and `.mcp.json` are not served, and the rest (`CLAUDE.md`, `CHANGELOG.md`, `agent_docs/`, `scripts/`, a repo-root TODO) goes under `exclude:` in `_config.yml`. With `.nojekyll` nothing is filtered, so move the site into `/docs` and publish that folder (a branch publishes its root or `/docs`). Not verified for this sheet: this Pages text is taken from the GitHub Pages and Jekyll docs, not seen in a project. For any other host, look up its ignore file or its publish-folder setting with the `docs` agent and never guess one; when the host has neither, name the files the site will serve in the final report.
+- **The `verify` skill**: fill its markers with the site running, and run each of its commands once, on two pages. It needs the user-level `page-check` skill, Node and Google Chrome. When the site cannot be started yet (no code, a missing dependency, a variable you do not have), keep the command, write "untested" beside it and say so in your report. Claude Code runs a skill named `verify` before every commit unless `includeGitInstructions` is false, as the kit's settings have it.
+- **PR check**: write `.github/workflows/checks.yml`, also when the project has no CI yet. Skip it when `origin` is on another host than GitHub, when a workflow already runs on pull requests, or when there is no command to run (no code yet, or a static site with no JavaScript and no tests). This is the react-next and astro file with npm:
+
+  ```yaml
+  name: checks
+
+  on: pull_request
+
+  permissions:
+    contents: read
+
+  concurrency:
+    group: checks-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+  jobs:
+    checks:
+      runs-on: ubuntu-latest
+      timeout-minutes: 10
+      steps:
+        - uses: actions/checkout@v7
+        - uses: actions/setup-node@v7
+          with:
+            node-version-file: .nvmrc
+            cache: npm
+        - run: npm ci
+        - run: npm run lint
+        - run: npm test
+  ```
+
+  Without a `.nvmrc`, give `node-version` and the major version the project runs on instead of `node-version-file`. Another package manager brings its own install and run commands, and its own `cache` value. A Next.js project adds `npx next typegen` and `npx tsc --noEmit` before the tests. Leave the `npm test` step out when there is no `test` script. Add the build command only when the host does not build each pull request itself (Vercel and Workers Builds do). A static site has no install: keep the checkout and Node steps without `cache`, then run the command of `{{LINT_CMD}}` and, when tests exist, `{{TEST_CMD}}`. Run each command in a fresh clone first, where no ignored file or local setting helps it pass, and name the workflow in your report: on a private repo its runs use the account's GitHub Actions minutes.
+- **Axiom off**: the kit's global settings enable the Axiom plugin, which is for Apple platforms. Unless this repo also builds for one, switch it off for the project, after the hook when there is one:
+
+  ```bash
+  [ -f .claude/settings.json ] || echo '{}' > .claude/settings.json
+  jq '.enabledPlugins["axiom@axiom-marketplace"] = false' .claude/settings.json > .claude/settings.json.new && mv .claude/settings.json.new .claude/settings.json
+  ```
+
+- **Static**: everything in the repo is public unless the host's ignore file hides it, and the kit adds files a site must not serve: `CLAUDE.md`, `CHANGELOG.md`, `.claude/`, `.agents/`, `.github/`, `agent_docs/`, `.mcp.json`, `scripts/` and a repo-root TODO. List each one in the ignore file (`.assetsignore` on Cloudflare Workers static assets, which also lists `.claude`, `.agents`, `CLAUDE.md`, `CHANGELOG.md` and `agent_docs` in the site this sheet came from). GitHub Pages published from a branch builds the site with Jekyll unless a `.nojekyll` file sits in the publishing source. Jekyll leaves out files and folders whose names start with `.` or `_`, so `.claude/`, `.agents/`, `.github/` and `.mcp.json` are not served, and the rest (`CLAUDE.md`, `CHANGELOG.md`, `agent_docs/`, `scripts/`, a repo-root TODO) goes under `exclude:` in `_config.yml`. With `.nojekyll` nothing is filtered, so move the site into `/docs` and publish that folder (a branch publishes its root or `/docs`). Not verified for this sheet: this Pages text is taken from the GitHub Pages and Jekyll docs, not seen in a project. For any other host, look up its ignore file or its publish-folder setting with the `docs` agent and never guess one; when the host has neither, name the files the site will serve in the final report.
 - **Optional Next.js set** (react-next): pulse-web's wider pre-plan set comes from `laguagu/claude-code-nextjs-skills` through the skills CLI: `npx skills add laguagu/claude-code-nextjs-skills`. It writes `skills-lock.json` (the source record for reinstalling on a new machine), `.agents/skills/` and symlinks in `.claude/skills/`. If the user wants it, add a row to the pre-plan table for each skill they keep: `next-best-practices` (any Next.js code: components, routing, data fetching, caching, metadata; the default for App Router code), `frontend-design` (building new UI), `nextjs-seo` (metadata, sitemaps, robots, structured data), `supabase-postgres-best-practices` (Postgres query, schema and RLS design), `go` (browser smoke test after UI changes), `chrome-devtools` (live browser debugging).
 
 ## Slots
@@ -287,9 +326,10 @@ Everything here is gated: a small diff skips it all.
 
 **react-next, astro**:
 - Lint (the changed-file ESLint and Prettier checks), `{{BUILD_CMD}}` and `{{TEST_CMD}}`, with the test count.
+- The rendered check, when the diff changes a page, a style or a client script: `/verify` on the pages it touches.
 - The preview URL once the host's PR check passes: [kit: where it appears and what the host is (a Vercel bot comment, a Workers Builds check)]. Until then write "pending" and say what stays unverified until it appears. Once it is up, `curl -sI` it for 200.
 **static**:
-- Lint (step 2), the tests and their count, the added files that will be served (step 3), and the rendered check. A visual change is checked on a local server, `npx http-server . -p 8765 -c-1`: it supports Range requests, and `python -m http.server` does not, so video seeks fail on it. List what stays unverified, for example Safari, Firefox or a phone.
+- Lint (step 2), the tests and their count, the added files that will be served (step 3), and the rendered check: `/verify` on the pages the diff touches. List what stays unverified, for example Safari, Firefox or a phone.
 
 ### release.version
 

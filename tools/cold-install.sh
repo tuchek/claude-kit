@@ -209,10 +209,10 @@ case $stack in
     rules=1
     ;;
   web)
-    absent="$absent .claude/settings.json"
+    require="$require .claude/settings.json .claude/skills/verify/SKILL.md"
     ;;
   backend)
-    require="$require .claude/settings.json .claude/skills/new-migration/SKILL.md"
+    require="$require .claude/settings.json .claude/skills/new-migration/SKILL.md .github/workflows/checks.yml"
     rules=1
     ;;
 esac
@@ -237,6 +237,23 @@ if [ -z "$missing" ] && [ -z "$present" ]; then
 else
   [ -z "$missing" ] || bad "missing:$missing"
   [ -z "$present" ] || bad "present, though this layout has none:$present"
+fi
+
+# The sheets' After setup switches Axiom off outside Apple platforms. The web fixture is a static
+# site, whose settings.json holds that line and no hook.
+if [ "$stack" != ios ]; then
+  if jq -e '.enabledPlugins["axiom@axiom-marketplace"] == false' .claude/settings.json >/dev/null 2>&1; then
+    pass "Axiom is off for the project"
+  else
+    bad ".claude/settings.json does not switch Axiom off"
+  fi
+fi
+if [ "$stack" = web ]; then
+  if jq -e 'has("hooks") | not' .claude/settings.json >/dev/null 2>&1; then
+    pass "the static site has no hook"
+  else
+    bad ".claude/settings.json holds a hook, which a static site takes none of"
+  fi
 fi
 
 # SETUP.md step 7's first check, run from the scratch repo as the installer is told to run it:

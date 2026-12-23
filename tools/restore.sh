@@ -14,9 +14,11 @@
 # Nothing the kit lacks is ever deleted. --dry-run prints what would happen and writes nothing.
 #
 # settings.json: "model" and "autoMode" belong to the machine, so the live values carry over
-# into what is compared and into what --replace installs. When the Touch Bar app is not at
-# $CLAUDE_KIT_TOUCHBAR_APP (default ~/Applications/ClaudeTouchBar.app), the settings written
-# hold no hook, status line, plugin or marketplace entry that names it.
+# into what is compared and into what --replace installs. So does "modelSettings" (the saved
+# effort levels) when the machine has one: a machine without it gets the kit's.
+# When the Touch Bar app is not at $CLAUDE_KIT_TOUCHBAR_APP (default
+# ~/Applications/ClaudeTouchBar.app), the settings written hold no hook, status line, plugin or
+# marketplace entry that names it.
 #
 # Tools and plugins are not part of this: see "New machine restore" in SETUP.md.
 
@@ -142,11 +144,13 @@ no_touchbar='
   | (if has("extraKnownMarketplaces") then .extraKnownMarketplaces |= with_entries(select(((.key | names) or (.value | names)) | not)) else . end)
 '
 
-# jq program: takes the machine keys from the live file, $live[0], absent ones included.
+# jq program: takes the machine keys from the live file, $live[0]: "model" and "autoMode" absent
+# ones included, "modelSettings" only when the file has it.
 # shellcheck disable=SC2016
 machine_keys='
   $live[0] as $l
   | reduce ("model", "autoMode") as $k (.; if ($l | has($k)) then .[$k] = $l[$k] else del(.[$k]) end)
+  | if ($l | has("modelSettings")) then .modelSettings = $l.modelSettings else . end
 '
 
 # Prints settings.json in the form this machine would get it.

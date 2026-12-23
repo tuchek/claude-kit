@@ -12,9 +12,9 @@ In the commands below, `$KIT` is the absolute path of the kit checkout. Every co
 - `stacks/<stack>/`: one folder per stack (`ios`, `web`, `backend`, `android`). `STACK.md` is the sheet. Beside it sits `dot-claude/settings.json` (the stack's format-and-lint hook) and, where the stack has them, `dot-claude/rules/`, `dot-claude/agents/`, `dot-claude/skills/` and `scripts/`
 - `packs/`: vendored skill packs, `supabase-pentest/` (23 skills) and `vercel-web/` (4 skills). Step 6 installs them
 - `global/`: NOT copied per project; it is a snapshot of `~/.claude` for setting up a new machine (see "New machine restore" at the bottom). The machine's `CLAUDE.md` is stored there as `global/CLAUDE.global.md`: under its live name it would load as project instructions in every session that reads a file under `global/`. `tools/restore.sh` installs it as `CLAUDE.md` and `tools/snapshot.sh` writes it back under the kit's name
-- `global/skills/`: the nine user-level workflow skills (`implement`, `build`, `open-pr`, `merge-it`, `post-merge`, `next`, `add-todo`, `release`, `show-todo`). Installed once per machine into `~/.claude/skills/`, never copied per project; each reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md, and `open-pr` and `release` also read the project's `.claude/open-pr.md` and `.claude/release.md`
+- `global/skills/`: the ten user-level skills: nine workflow skills (`implement`, `build`, `open-pr`, `merge-it`, `post-merge`, `next`, `add-todo`, `release`, `show-todo`) and `page-check`, which opens web pages in headless Chrome and reports what broke. Installed once per machine into `~/.claude/skills/`, never copied per project; each workflow skill reads the integration branch, TODO path/section, commands and pre-plan skills from the project's CLAUDE.md, and `open-pr` and `release` also read the project's `.claude/open-pr.md` and `.claude/release.md`
 - `global/agents/`: user-level subagents (five), installed into `~/.claude/agents/`. `implementer` (Sonnet) writes the code after `/implement`'s plan approval, at the effort the planning model names on the plan's implementer line (medium, high, xhigh or max), which `/build` passes as the Agent tool's `effort` at launch. `reviewer` (Opus) reads every diff above `/open-pr`'s size gate, unless the project's Reviews section picks `/code-review`, which takes its place. `Explore` (replaces the built-in) and `docs` run on Haiku; `second-opinion` reviews complex plans on Fable
-- `tools/check.sh` checks the kit's own contract (see "Keeping the kit fresh"); `tools/check-project.sh` checks an installed project against it (step 7); `tools/snapshot.sh` and `tools/restore.sh` move the machine config between `~/.claude` and `global/` (see "New machine restore" and "Updating the snapshot"); `tools/cold-install.sh` runs this file headless in a scratch repo and checks the result; `tools/usage.py` measures token use (see README.md)
+- `tools/check.sh` checks the kit's own contract (see "Keeping the kit fresh"); `tools/check-project.sh` checks an installed project against it (step 7); `tools/snapshot.sh` and `tools/restore.sh` move the machine config between `~/.claude` and `global/` (see "New machine restore" and "Updating the snapshot"); `tools/cold-install.sh` runs this file headless in a scratch repo and checks the result; `tools/test-page-check.sh` tests `page-check`; `tools/usage.py` measures token use (see README.md)
 
 Why `dot-claude/` and `CLAUDE.template.md`: Claude Code loads a subdirectory's `CLAUDE.md`, `.claude/rules/` and `.claude/skills/` as soon as a session reads a file there. Stored under live names, the kit's payload would act as the kit's own rules and skills, so it is stored under inert names and you map them at copy time. `global/CLAUDE.global.md` is the same case: the two machine scripts do its mapping. The root `CLAUDE.md` is the one live file, and it is the kit's own, not a template.
 
@@ -69,7 +69,7 @@ A slot body may itself hold `{{TOKEN}}`s and `[kit: ...]` judgment markers; reso
 - The target project repo exists and is git-initialized; you are in its root.
 - The kit is cloned somewhere readable (scratchpad is fine). Set `KIT` to its absolute path.
 - `jq` is on PATH. The hooks read the edited file's path with it, and a hook without `jq` silently does nothing.
-- This machine has the global config: `ls ~/.claude/skills/implement ~/.claude/skills/build ~/.claude/skills/open-pr ~/.claude/agents/reviewer.md`, or the same paths under `$CLAUDE_CONFIG_DIR` if that is set. If they are missing, tell the user to run "New machine restore" (below) first; the project's `.claude/open-pr.md` and `.claude/release.md` are read by the user-level `/open-pr` and `/release` skills.
+- This machine has the global config: `ls ~/.claude/skills/implement ~/.claude/skills/build ~/.claude/skills/open-pr ~/.claude/skills/page-check ~/.claude/agents/reviewer.md`, or the same paths under `$CLAUDE_CONFIG_DIR` if that is set. If they are missing, tell the user to run "New machine restore" (below) first; the project's `.claude/open-pr.md` and `.claude/release.md` are read by the user-level `/open-pr` and `/release` skills.
 
 ## 1. Inspect the target project
 
@@ -243,7 +243,7 @@ For each marker: do what its text says, then REMOVE the marker text itself. A ma
 
 - **Nothing to change is a valid answer.** When the content a marker points at already fits the project (an auditor's scan paths, the tools a rule file assumes), just remove the marker.
 - **Never invent a fact.** When a marker needs something neither the repo nor the user can tell you yet (a production URL, a host, a build setting in a project with no code), write the sentence so it says the fact is not decided and what to fill in later, and list it in your final report.
-- **Delete rather than rewrite** in the rule, auditor and skill files a sheet ships: drop the lines and sections that do not match the project, and do not replace them with rules of your own.
+- **Delete rather than rewrite** in the rule, auditor and skill files a sheet ships: drop the lines and sections that do not match the project, and do not replace them with rules of your own. The web sheet's `verify` skill is the exception: it is a recipe whose markers ask for this site's own facts, and you write them in.
 
 A deletion can take a line break with it: an Edit with an empty replacement may join the line to the next one. After deleting a marker or a sentence, look at the lines around it. Every heading keeps the blank line above it, and each command in a code block stays on its own line.
 
@@ -258,7 +258,7 @@ The core's own markers, with where the answer comes from:
 - **CLAUDE.md "Release Workflow"**: deleted with `.claude/release.md` (3a).
 - **`.claude/open-pr.md`, the marker that ends the opening paragraph**: one sentence on what this project's steps add or drop, such as an argument a step takes or a step with no section here; delete the marker when there is nothing to say.
 - **`.claude/open-pr.md`, Docs (step 8)**: point the table's paths at the project's real docs (README, docs folder, API docs), and drop a row whose trigger cannot occur here or whose file the project lacks. The two rows every project shares (commands changed, a lesson worth keeping) are in the skill, not here.
-- **Files a sheet ships** (rules, auditors, the iOS `translate` skill): their own markers say what to rewrite, under the three rules above.
+- **Files a sheet ships** (rules, auditors, the iOS `translate` skill, the web `verify` skill): their own markers say what to write, under the three rules above.
 
 If you set `CLAUDE.md` aside as `CLAUDE.md.orig` in step 2, fold it in now: its project-specific content (what the product is, constraints, conventions, lessons) replaces the kit placeholders it overlaps with, and any section of the original the skeleton lacks is kept as it is. Then delete `CLAUDE.md.orig`.
 
@@ -330,8 +330,9 @@ Commit what the install wrote as `chore: add claude setup from claude-kit`, on t
 Then tell the user:
 
 - Setup is done and committed on the integration branch, not pushed. Restart the Claude Code session so the new CLAUDE.md, rules, skills and hook load.
-- What they must do: the tools you could not install, the `/plugin ...` lines, the environment variable the `supabase` entry in `.mcp.json` reads (`SUPABASE_ACCESS_TOKEN`), running the memory-symlink script if you copied it.
+- What they must do: the tools you could not install, the `/plugin ...` lines, the one-time sign-in for the `supabase` server if `.mcp.json` has it (`/mcp`, `supabase`, Authenticate, choosing the organization that holds the project), running the memory-symlink script if you copied it.
 - Which of the project's own files you kept instead of the kit's.
+- The PR check you wrote (`.github/workflows/checks.yml`), if the sheet asked for one, and that on a private repo its runs use the account's GitHub Actions minutes.
 - Where you made a judgment call a person should look at (the "Design constraints" section, the CI line, a slot you wrote yourself in the no-sheet case).
 
 ## Keeping the kit fresh
@@ -356,14 +357,14 @@ Then run `tools/check.sh` (needs `jq` and `git`, and `rsync` for the round-trip 
 - every JSON file parses;
 - each stack's hook is one command that parses under `sh` and, run against stub tools, exits 0 for a file outside the project, for a file of another type, for a clean file and when its tools are missing, and 2 when the linter fails;
 - every file in a stack folder is named in its sheet;
-- shell and Python scripts parse;
+- shell and Python scripts parse, and so does every `.mjs` script when `node` is there;
 - every top-level frontmatter key of a `SKILL.md`, an agent and a rule file under `template/`, `stacks/` and `global/` is one Claude Code reads (a skill or an agent takes the keys in `tools/check.sh`; a rule takes `paths`), because it ignores any other key without a word;
 - no hook matcher names `MultiEdit`, and `global/settings.json` holds no `subagentStatusLine`, no `autoMode` and no `advisorModel`;
-- `tools/restore.sh` into an empty config folder, then `tools/snapshot.sh --check` against it, finds no drift;
+- `tools/restore.sh` into an empty config folder, then `tools/snapshot.sh --check` against it, finds no drift, also once the machine's `model` and `modelSettings` differ there, and `tools/restore.sh --replace` keeps both;
 - every `## <name> (step N)` heading of `template/dot-claude/open-pr.md` and `release.md` is named by the user-level skill that reads it, because a heading renamed on one side only makes the skill skip that step.
 - `tools/check-project.sh`, the checker an installed project runs in step 7, fails on the unfilled template copied into a temp repo, passes on a minimal filled project, still passes when that project keeps its own release skill (with no `.claude/release.md`, the user-level skill follows it), and fails once the project holds a copy of a user-level skill (`.claude/skills/implement/`).
 
-Run it before every commit; see the root `CLAUDE.md` for how changes to the kit ship. This repo is the source of truth for NEW projects; live projects do not auto-update from it.
+Run it before every commit; see the root `CLAUDE.md` for how changes to the kit ship. After a change to `global/skills/page-check/`, also run `tools/test-page-check.sh` (needs `node`, Google Chrome, `jq` and `perl`, about 30 s). This repo is the source of truth for NEW projects; live projects do not auto-update from it.
 
 ## Moving an existing project to the user-level pipeline
 
@@ -410,18 +411,18 @@ A project installed before the user-level pipeline carries its own `.claude/skil
 `global/` is a snapshot of the machine-level config in `~/.claude`. To give a fresh machine, or another person's account, this whole setup:
 
 1. Install what the scripts and hooks need: `brew install jq gh` (and `gh auth login`). `tools/restore.sh` stops without `jq`.
-2. From the kit checkout, run `tools/restore.sh`. It installs what the machine lacks (`CLAUDE.md`, which the kit stores as `global/CLAUDE.global.md`, then `settings.json`, each hook, each skill folder, each agent), skips what is identical, and keeps whatever of yours differs, naming it on a `kept yours:` line, so it never clobbers a config that already exists. On a fresh account that plain run installs everything. On an account that already has its own `CLAUDE.md` or `settings.json` it leaves those two in place, and the setup is then incomplete, because the workflow, the permissions and the hooks live in them: run `tools/restore.sh --replace` there to get all of it. Nothing the kit lacks is deleted. `--replace` moves a differing unit to `backups/kit-<timestamp>/` in the config folder and installs the kit's copy; your `model` and `autoMode` in `settings.json` stay. `--dry-run` prints what would happen and writes nothing. `CLAUDE_CONFIG_DIR` points it at another config folder. The user-level skills read four things from a project's `CLAUDE.md`: the "PRs target" line (the integration branch), the TODO line (the file and the platform section), the "Backend" section (the companion repo, which `/merge-it` merges first) and, optionally, a "Promote after merge: `<from>` to `<to>`" line, which `/merge-it` acts on after every merged PR and which a repo without it never gets.
+2. From the kit checkout, run `tools/restore.sh`. It installs what the machine lacks (`CLAUDE.md`, which the kit stores as `global/CLAUDE.global.md`, then `settings.json`, each hook, each skill folder, each agent), skips what is identical, and keeps whatever of yours differs, naming it on a `kept yours:` line, so it never clobbers a config that already exists. On a fresh account that plain run installs everything. On an account that already has its own `CLAUDE.md` or `settings.json` it leaves those two in place, and the setup is then incomplete, because the workflow, the permissions and the hooks live in them: run `tools/restore.sh --replace` there to get all of it. Nothing the kit lacks is deleted. `--replace` moves a differing unit to `backups/kit-<timestamp>/` in the config folder and installs the kit's copy; your `model`, `autoMode` and saved effort levels (`modelSettings`) in `settings.json` stay. `--dry-run` prints what would happen and writes nothing. `CLAUDE_CONFIG_DIR` points it at another config folder. The user-level skills read four things from a project's `CLAUDE.md`: the "PRs target" line (the integration branch), the TODO line (the file and the platform section), the "Backend" section (the companion repo, which `/merge-it` merges first) and, optionally, a "Promote after merge: `<from>` to `<to>`" line, which `/merge-it` acts on after every merged PR and which a repo without it never gets.
 3. Install the tools of the stacks you work on, because a project's format-and-lint hook does nothing without them:
    - iOS: `brew install swiftformat swiftlint`
    - Backend (Supabase): `brew install deno supabase`
    - Android: `brew install ktlint` (it pulls in `openjdk`); the Android SDK comes with Android Studio, with `ANDROID_HOME` pointing at it
-   - Web: nothing machine-wide; the hook runs the project's own Prettier and ESLint from `node_modules/.bin`, so run `npm ci` (or the project's equivalent) in each project
+   - Web: Node and Google Chrome, which `page-check` needs (`CHROME_PATH` points it at another Chrome). The hook runs the project's own Prettier and ESLint from `node_modules/.bin`, so run `npm ci` (or the project's equivalent) in each project
 4. Marketplaces + plugins (settings.json already carries `enabledPlugins` and `extraKnownMarketplaces`; these shell lines register the marketplaces and install the plugins). Axiom is the one plugin the snapshot switches on, besides the Touch Bar ones:
    - `claude plugin marketplace add CharlesWiltgen/Axiom` (axiom), then `claude plugin install axiom@axiom-marketplace`
-   - `claude plugin marketplace add DietrichGebert/ponytail` (ponytail), then `claude plugin install ponytail@ponytail`
-   - `claude plugin marketplace add alirezarezvani/claude-skills` (claude-code-skills)
    - Optional, for Android work: `claude plugin marketplace add android/skills`, then `claude plugin install android-skills@android-skills`
-   - Optional: the snapshot lists these as installed and switched off, so install one only to use it, with `claude plugin install <name>@claude-plugins-official`: `claude-code-setup`, `figma`, `frontend-design`, `supabase`, `superpowers`, `vercel`. ponytail above is switched off too
+   - Optional: the snapshot lists `frontend-design` as installed and switched off, so install it only to use it, with `claude plugin install frontend-design@claude-plugins-official`
+
+   `settings.json` also switches off eleven claude.ai account skills (`skillOverrides`, each `anthropic-skills:<name>`: `android-widget-builder`, `built-in-browser`, `deep-research`, `docx`, `google-workspace`, `import-memory`, `iphone-widget-builder`, `morning`, `pptx`, `skill-creator`, `xlsx`). To turn one back on, delete its line from `skillOverrides`.
 5. Touch Bar hooks are optional: without `~/Applications/ClaudeTouchBar.app` (or the path in `CLAUDE_KIT_TOUCHBAR_APP`), `tools/restore.sh` leaves out every hook, status line, plugin and marketplace entry of `settings.json` that names it.
 6. Per-project memory (`~/.claude/projects/*/memory/`) is NOT in this kit. A repo that keeps its memory in the repo (`memory/`) links the harness dir to it with the template's `scripts/setup-memory-symlink.sh`; run that script by its absolute path after cloning. Running it again is safe: it keeps a correct link, replaces a link to another folder, and backs up a real folder under a dated name.
 7. No effort alias: `settings.json` persists `high` per model (`modelSettings`), and `--effort` or `CLAUDE_CODE_EFFORT_LEVEL` would override it, the env var even over agent `effort` fields. Leave `~/.zshrc` without one.
@@ -435,7 +436,7 @@ When `~/.claude` config changes meaningfully (new hook, new global rule), refres
 tools/snapshot.sh
 ```
 
-It copies `CLAUDE.md` to `global/CLAUDE.global.md` (the `drift:` lines still call it `CLAUDE.md`, the config's name), writes `settings.json` through jq, and syncs `hooks/*.sh`, `skills/` and `agents/` (an entry removed from the live config is removed here). `synced/` in `skills/` holds the claude.ai account skills and stays out. Two keys of `settings.json` belong to the machine and never travel: `autoMode` holds machine-local environment notes and is left out, and `model` keeps the value `global/settings.json` already has, whatever model the live config selects. `CLAUDE_CONFIG_DIR` points the script at another config folder.
+It copies `CLAUDE.md` to `global/CLAUDE.global.md` (the `drift:` lines still call it `CLAUDE.md`, the config's name), writes `settings.json` through jq, and syncs `hooks/*.sh`, `skills/` and `agents/` (an entry removed from the live config is removed here). `synced/` in `skills/` holds the claude.ai account skills and stays out. Three keys of `settings.json` belong to the machine and never travel: `autoMode` holds machine-local environment notes and is left out, and `model` and `modelSettings` (the saved effort levels) keep the values `global/settings.json` already has, whatever the live config selects. `CLAUDE_CONFIG_DIR` points the script at another config folder.
 
 `tools/snapshot.sh --check` changes nothing: it prints one `drift:` line per path whose live copy differs from `global/`, or `no drift`, and exits 1 on drift. Run it after `tools/restore.sh --replace` to confirm the machine matches the kit.
 

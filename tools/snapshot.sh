@@ -11,8 +11,9 @@
 #                         file under global/, so only the copy carries another name. The
 #                         output still calls it CLAUDE.md, the config's name
 #   settings.json         through jq, without "autoMode" (machine-local notes) and with
-#                         "model" kept at the value global/settings.json already has: the
-#                         model belongs to the machine, so a snapshot never carries it
+#                         "model" and "modelSettings" kept at the values global/settings.json
+#                         already has: the model and the saved effort levels belong to the
+#                         machine, so a snapshot never carries them
 #   hooks/*.sh            synced, an entry removed from the live config is removed here
 #   skills/               synced without synced/ (the claude.ai account skills) and .trash/
 #   agents/               synced
@@ -56,18 +57,20 @@ done
 # build <dest>: lays the snapshot of the live config out under <dest>, which holds
 # CLAUDE.global.md, settings.json, hooks/, skills/ and agents/.
 build() {
-  local dest=$1 model
+  local dest=$1 kept
   mkdir -p "$dest/hooks" "$dest/skills" "$dest/agents"
 
   cp "$CFG/CLAUDE.md" "$dest/CLAUDE.global.md"
 
-  # Read the model before anything is written: <dest> may be global/ itself.
-  model=""
+  # Read the kit's machine keys before anything is written: <dest> may be global/ itself.
+  kept='{}'
   if [ -f "$GLOBAL/settings.json" ]; then
-    model=$(jq -r '.model // empty' "$GLOBAL/settings.json")
+    kept=$(jq -c '{model, modelSettings}' "$GLOBAL/settings.json")
   fi
-  jq --arg model "$model" 'del(.autoMode) | if $model == "" then del(.model) else .model = $model end' \
-    "$CFG/settings.json" >"$dest/settings.json.new"
+  jq --argjson kept "$kept" '
+    del(.autoMode)
+    | reduce ("model", "modelSettings") as $k (.; if $kept[$k] == null then del(.[$k]) else .[$k] = $kept[$k] end)
+  ' "$CFG/settings.json" >"$dest/settings.json.new"
   mv "$dest/settings.json.new" "$dest/settings.json"
 
   rsync -a --delete --include '*.sh' --exclude '*' "$CFG/hooks/" "$dest/hooks/"

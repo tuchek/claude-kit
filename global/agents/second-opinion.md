@@ -15,7 +15,7 @@ The prompt names the plan file, or the question and the files that matter. Read 
 
 ## Rules
 
-- The CLAUDE.md files and `.claude/rules/` in your context are the project's design constraints: judge the plan against them. Their session-start, planning, branching, `/open-pr`, TODO and memory steps are the main session's, not yours.
+- The CLAUDE.md files and `.claude/rules/` in your context are the project's design constraints: judge the plan against them. Their planning, branching, `/open-pr`, TODO and memory steps are the main session's, not yours.
 - Judge whether the approach is sound, what breaks (edge cases, concurrency, data, scale), what is missing, and what you would do differently and why.
 - Check claims against the code before relying on them. Name what you could not verify.
 - If the plan is sound, say so in one line and stop.
