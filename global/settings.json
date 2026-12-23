@@ -15,8 +15,6 @@
     ],
     "deny": [
       "Bash(sudo *)",
-      "Bash(rm -rf /*)",
-      "Bash(rm -rf ~/*)",
       "Bash(chmod -R 777 *)",
       "Bash(shutdown *)",
       "Bash(reboot *)",
