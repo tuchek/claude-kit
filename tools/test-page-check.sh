@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests global/skills/page-check/check.mjs: 25 cases against a fixture server of its own, about
+# Tests global/skills/page-check/check.mjs: 26 cases against a fixture server of its own, about
 # 30 s. Run it by hand after a change to page-check: tools/test-page-check.sh
 #
 # Needs node, Chrome (CHROME_PATH overrides the usual places), jq and perl. It takes a free port,
@@ -65,6 +65,7 @@ const pages = {
   '/em': '<style>p{color:red}@media(min-width:60em){p{color:blue}}</style><p>em</p>',
   '/motion': '<style>p{color:red}@media(prefers-reduced-motion:reduce){p{color:blue}}</style><p>motion</p>',
   '/js': '<p id="a">off</p><script>a.textContent = "on"</script>',
+  '/preload': '<link rel="preload" as="script" href="/worker.js"><p>x</p>',
   '/block': '<script src="/beacon.js"></script><p>x</p>',
   '/missing-asset': '<img src="/nope.png">',
   '/slow': '<img src="/hang.png">',
@@ -242,12 +243,14 @@ finish
 start hidden "$U/hidden"
 start dialogs --width 1200 "$U/dialogs" --eval 1
 start redirect --width 1200 "$U/redirect"
+start preload --width 1200 --no-js "$U/preload"
 start crash --width 1200 "$U/clean" --run "$tmp/crash.mjs"
 finish
 
 expect hidden 0 'length == 2 and all(.[]; .overflow == {px: 0, by: null})'
 expect dialogs 0 '.[0].stopped | length == 1 and (.[0] | endswith("dialogs-pagehide"))'
 expect redirect 0 '.[0] | .title == "T" and .errors == []'
+expect preload 0 '.[0].failed == []'
 expect crash 2 'length == 0'
 if [ -n "$(ls "$TMPDIR")" ]; then
   fail "these Chrome profiles were left behind: $(ls "$TMPDIR" | tr '\n' ' ')"

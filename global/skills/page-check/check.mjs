@@ -387,7 +387,7 @@ function createPage(chrome, sessionId, name, settings, routes) {
 
 // --- One page at one width ----------------------------------------------------
 
-function watchNetwork(page, out) {
+function watchNetwork(page, out, noJs) {
   const urls = new Map();
   let documentId;
   page.on('Network.requestWillBeSent', ({ requestId, request, type, redirectResponse }) => {
@@ -398,9 +398,11 @@ function watchNetwork(page, out) {
     if (requestId === documentId) out.status = response.status;
     else if (response.status >= 400) out.failed.push(`${response.status} ${response.url}`);
   });
-  page.on('Network.loadingFailed', ({ requestId, canceled, errorText }) => {
+  page.on('Network.loadingFailed', ({ requestId, canceled, errorText, blockedReason }) => {
     // What page-check stopped or blocked itself is no failure.
     if (canceled || errorText.startsWith('net::ERR_BLOCKED_BY_CLIENT')) return;
+    // With scripts off, Chrome refuses to preload one and calls it a policy block.
+    if (noJs && blockedReason === 'csp') return;
     out.failed.push(`${errorText} ${urls.get(requestId)}`);
   });
 }
@@ -547,7 +549,7 @@ async function check(chrome, settings, steps, { url, width, name }, visits) {
   const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
   const page = createPage(chrome, sessionId, name, settings, routes);
   visits.current = { out, routes };
-  watchNetwork(page, out);
+  watchNetwork(page, out, settings.noJs);
   watchErrors(page, out);
   // An open dialog stops the page, and a beforeunload one keeps it from leaving.
   page.on('Page.javascriptDialogOpening', () => {
