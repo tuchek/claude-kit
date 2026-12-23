@@ -45,7 +45,7 @@ Write what applies from the skill into the plan: the implementer sees the plan a
 - Read additional files only if you need their patterns to make a decision; don't pre-load "related" files speculatively
 - To find where something lives or how widely a pattern is used, send `Explore` and read only what it points at: whatever you read yourself stays in this context for the rest of the session
 - The plan names only APIs you have checked: in the code, or through `docs` for a library or platform API not yet verified in this session
-- Rules in `.claude/rules/*.md` auto-load as project instructions; do not re-read them
+- Rules in `.claude/rules/*.md` load by themselves, one with `paths` only once a file that matches is read. Read a file of each area before planning there, and do not re-read a rule that has loaded.
 - Consult the architecture doc only when the task touches architecture-level concerns (managers, DI container, navigation graph, routing)
 
 ## 4. Plan

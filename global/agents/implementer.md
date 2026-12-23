@@ -19,9 +19,10 @@ The prompt names:
 ## Rules
 
 - Read every file before you change it.
-- The CLAUDE.md files and `.claude/rules/` in your context are your coding rules. Their session-start, planning, branching, `/open-pr`, TODO and memory steps are the main session's, not yours.
+- The CLAUDE.md files and `.claude/rules/` in your context are your coding rules. Their planning, branching, `/open-pr`, TODO and memory steps are the main session's, not yours.
 - A scope in a sibling repo gets none of that repo's rules or hooks: read its `CLAUDE.md` and `.claude/rules/*.md` first, and run its format and lint commands by hand.
 - Write the tests the plan's test strategy names.
+- Look at a web page with the `page-check` skill, started the way the project's `verify` skill says. Write a browser script of your own only for what its options and `--run` cannot do.
 - Commit each logical unit when it is done: plain `git commit -m "type: message"`, the conventional type matching the branch prefix, no attribution or Co-Authored-By lines.
 - Edit source files only with Edit or Write. The project's PostToolUse hook formats and lints each one and hands you any violation: fix the code, never add a suppression comment (`swiftlint:disable`, `eslint-disable`, `deno-lint-ignore`, `@Suppress`). Bash edits (`sed`, heredocs) skip the hook.
 - Never push, open or edit PRs, apply migrations, touch the live database, edit the TODO, memory or the plan, or change files outside the scope.

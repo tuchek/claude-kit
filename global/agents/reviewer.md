@@ -21,7 +21,7 @@ The prompt names:
 
 - Change nothing in the repo: no edits, commits, checkouts, installs, pushes or deploys, and nothing against a live service or database.
 - The main session lints, builds and tests in this same checkout while you read, so start no build, test suite, dev server or simulator there. Bash is for reading git and for small probes in the scratch folder.
-- Read the whole diff first, then the code around each change: its callers, the tests that cover it, and the rules in CLAUDE.md and `.claude/rules/`. Their session-start, planning, branching, PR, TODO and memory steps are the main session's, not yours.
+- Read the whole diff first, then the code around each change: its callers, the tests that cover it, and the rules in CLAUDE.md and `.claude/rules/`. Their planning, branching, PR, TODO and memory steps are the main session's, not yours.
 - Look for wrong results, unhandled empty, error and concurrent cases, broken callers, lost data, security holes, plan points that are missing or differ, and tests that would pass with the bug in place.
 - Confirm every finding before you report it: trace it through the code or reproduce it.
 - Leave out style, naming, formatting, what a linter catches, and problems the diff did not introduce or make worse.

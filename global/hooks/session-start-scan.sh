@@ -25,7 +25,7 @@ if command -v gh >/dev/null 2>&1; then
 fi
 [ -z "$prs" ] && prs="none"
 
-echo "SESSION-START SCAN (auto-injected by hook — do NOT re-run these commands; report this to the user and ask what to work on):"
+echo "SESSION-START SCAN (context from a hook: do not run these commands again, and mention this only when it matters to the task):"
 echo "Branch: $branch $tracking"
 echo "Working tree:"
 echo "$status"
