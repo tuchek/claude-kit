@@ -81,7 +81,7 @@ Optional pack, offered and never run by `/open-pr`: `packs/supabase-pentest/` (S
 
 ## MCP
 
-Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-only`, the token from `SUPABASE_ACCESS_TOKEN` in the environment) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. Keep `--read-only`: schema changes go through migration files only, and the server's `execute_sql` then runs every query in a read-only transaction. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once.
+Keep core's `supabase` entry (Supabase's hosted server, with `project_ref` and `read_only=true` in its URL) and fill `{{SUPABASE_PROJECT_REF}}` from the user, or delete the entry. It takes no token: the user signs in once, with `/mcp`, `supabase`, Authenticate, and chooses the organization that holds the project. Keep `read_only=true`: schema changes go through migration files only, and the server's `execute_sql` then cannot write. It sees structure (`information_schema`, `pg_policies`, `pg_get_functiondef`, `has_function_privilege`) and cannot test a write path or anything that needs `auth.uid()`, which is why `/open-pr` step 4 calls RPCs over PostgREST instead. An add-on install keeps the entry once.
 
 ## After setup
 
@@ -91,6 +91,40 @@ Keep core's `supabase` entry (`@supabase/mcp-server-supabase@latest`, `--read-on
 - **Ignore the CLI's scratch folder**: `/new-migration` writes advisor snapshots to `supabase/.temp/`. `supabase init` writes a `supabase/.gitignore` that ignores `.temp`: confirm it is there, and create it with the one line `.temp` when it is missing.
 - **Add-on in a web repo**: the web hook formats and lints every `.ts` file under the project, so it would also run Prettier and ESLint on Deno functions, at the same time as this hook runs `deno fmt` and `deno lint` on them. Add `supabase/functions/` and `{{CONTRACTS_DIR}}/` to `.prettierignore` and to ESLint's ignore list: the web hook passes `--no-warn-ignored`, so an ignored file is skipped without an error.
 - **Smoke test**: write `var x = 1` into `supabase/functions/smoke/index.ts`, pipe `{"tool_input":{"file_path":"<repo>/supabase/functions/smoke/index.ts"}}` into the hook command with `CLAUDE_PROJECT_DIR=<repo>`, and expect exit 2 with `no-var` on stderr. Delete the file afterwards.
+- **PR check**: write `.github/workflows/checks.yml`, also when the project has no CI yet. Skip it when `origin` is on another host than GitHub or there is no `.ts` file to check yet. In an add-on install whose app already has this file, add the Deno setup step and the three commands to its job instead.
+
+  ```yaml
+  name: checks
+
+  on: pull_request
+
+  permissions:
+    contents: read
+
+  concurrency:
+    group: checks-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+  jobs:
+    checks:
+      runs-on: ubuntu-latest
+      timeout-minutes: 10
+      steps:
+        - uses: actions/checkout@v7
+        - uses: denoland/setup-deno@v2
+          with:
+            deno-version: v2.x
+        - run: deno fmt --check supabase/functions {{CONTRACTS_DIR}}/*.ts
+        - run: deno lint supabase/functions {{CONTRACTS_DIR}}
+        - run: deno check supabase/functions/*/index.ts
+  ```
+
+  The three commands are the ones of `{{LINT_CMD}}` and `{{BUILD_CMD}}`: write what the project's `CLAUDE.md` holds, and drop a path or a line that matches no file yet. Run each in a fresh clone first, and name the workflow in your report: on a private repo its runs use the account's GitHub Actions minutes.
+- **Axiom off**: the kit's global settings enable the Axiom plugin, which is for Apple platforms. Unless this repo also builds for one (an add-on install beside an iOS or macOS app keeps it), switch it off for the project:
+
+  ```bash
+  jq '.enabledPlugins["axiom@axiom-marketplace"] = false' .claude/settings.json > .claude/settings.json.new && mv .claude/settings.json.new .claude/settings.json
+  ```
 
 ## Client repos
 

@@ -68,6 +68,12 @@ None for this stack: no Android MCP server is verified for this sheet. The core 
 ## After setup
 
 - **Tools**: `brew install ktlint`, which pulls in `openjdk` as a dependency. The hook stays quiet without it, so a missing install shows up only when `/open-pr` runs ktlint.
+- **Axiom off**: the kit's global settings enable the Axiom plugin, which is for Apple platforms. Unless this repo also builds for one, switch it off for the project:
+
+  ```bash
+  jq '.enabledPlugins["axiom@axiom-marketplace"] = false' .claude/settings.json > .claude/settings.json.new && mv .claude/settings.json.new .claude/settings.json
+  ```
+
 - **`.editorconfig`**: ktlint reads it, and every PascalCase `@Composable` function fails `standard:function-naming` without the second line below. Create the file, or merge into the project's:
 
   ```
