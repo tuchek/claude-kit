@@ -20,7 +20,8 @@
 #   9. Dead names: no hook matcher names MultiEdit, and global/settings.json has no
 #      subagentStatusLine, no autoMode and no advisorModel.
 #  10. Round trip: tools/restore.sh into an empty config folder, then tools/snapshot.sh
-#      --check against it, finds no drift.
+#      --check against it, finds no drift. It still finds none once the machine's "model" and
+#      "modelSettings" differ there, and tools/restore.sh --replace keeps both.
 #  11. Pipeline sections: every "## <name> (step N)" heading of template/dot-claude/
 #      open-pr.md and release.md is named by the user-level skill that reads it.
 #  12. Project checker: tools/check-project.sh (what an installed project must pass) fails on
@@ -312,9 +313,31 @@ if command -v rsync >/dev/null 2>&1; then
   trip=$tmp/roundtrip
   mkdir -p "$trip"
   # $tmp stands in for the Touch Bar app, so the settings are restored unfiltered.
-  if CLAUDE_CONFIG_DIR="$trip" CLAUDE_KIT_TOUCHBAR_APP="$tmp" bash tools/restore.sh >"$tmp/restore.out" 2>&1; then
+  restore_trip() {
+    CLAUDE_CONFIG_DIR="$trip" CLAUDE_KIT_TOUCHBAR_APP="$tmp" bash tools/restore.sh "$@" >"$tmp/restore.out" 2>&1
+  }
+  # no_drift <what was done>
+  no_drift() {
     out=$(CLAUDE_CONFIG_DIR="$trip" bash tools/snapshot.sh --check 2>&1)
-    [ "$out" = "no drift" ] || fail "tools/restore.sh then tools/snapshot.sh --check does not round-trip: $(echo "$out" | tr '\n' ' ')"
+    [ "$out" = "no drift" ] || fail "$1, tools/snapshot.sh --check does not print 'no drift': $(echo "$out" | tr '\n' ' ')"
+  }
+  # edit_trip <jq filter>: changes the settings the machine has.
+  edit_trip() {
+    jq --argjson machine "$machine" "$1" "$trip/settings.json" >"$tmp/settings.json" &&
+      cp "$tmp/settings.json" "$trip/settings.json"
+  }
+  if restore_trip; then
+    no_drift "after tools/restore.sh"
+    machine='{"model":"kit-check-model","modelSettings":{"kit-check-model":{"effortLevel":"low"}}}'
+    edit_trip '. + $machine'
+    no_drift "with the machine's own model and modelSettings"
+    # One more difference, so that --replace has a reason to write the file.
+    edit_trip '.kitCheck = true'
+    if ! restore_trip --replace; then
+      fail "tools/restore.sh --replace failed: $(tail -n 3 "$tmp/restore.out" | tr '\n' ' ')"
+    elif ! jq -e --argjson machine "$machine" '.model == $machine.model and .modelSettings == $machine.modelSettings and (has("kitCheck") | not)' "$trip/settings.json" >/dev/null; then
+      fail "tools/restore.sh --replace does not keep the machine's model and modelSettings, or did not replace settings.json"
+    fi
   else
     fail "tools/restore.sh into an empty config folder failed: $(tail -n 3 "$tmp/restore.out" | tr '\n' ' ')"
   fi
