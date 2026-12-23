@@ -85,6 +85,7 @@ export default async (page) => {
 - A WebSocket opens with a GET, so what a page sends over one is not stopped.
 - With `--no-js` the page's timers don't run, so an `--eval` or `--run` step that waits on `setTimeout` inside the page never ends. Wait with `--wait` or `page.wait` instead.
 - `status` is the one of the URL you gave. When a script redirects right after load, the rest is measured on the page it went to.
+- `--full` does not scroll first, so lazy pictures and scroll-driven parts can be empty in the PNG: scroll through in an `--eval`. A PNG taller than 16,384 px repeats the top of the page past that row: use `--el` for what is further down.
 - A site with no favicon fails on `404 /favicon.ico`: block it with `--block '*/favicon.ico'`.
 - Headless Chrome is not Safari, Firefox or a phone: say what stays unchecked.
 - One page at a time, each in a fresh profile with no cookies or storage, 30 s each at most.

@@ -157,6 +157,7 @@ function startChrome(path, flags) {
     `--user-data-dir=${profile}`,
     '--no-first-run',
     '--no-default-browser-check',
+    '--disable-extensions',
     '--hide-scrollbars',
     '--mute-audio',
     ...flags,
