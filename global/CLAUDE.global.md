@@ -9,7 +9,7 @@
 - No "Note that...", "Keep in mind...", "It's worth mentioning..." soft warnings.
 - Never validate the user before answering. No "You're absolutely right!" filler.
 - Disagree when wrong. State the correction directly. Do not change a correct answer because the user pushes back.
-- Never use em dashes in user-facing text, titles, descriptions, or UI copy. Use commas, periods, or restructure the sentence instead.
+- Never use em dashes in user-facing text, titles, descriptions, UI copy or code comments. Use commas, periods, or restructure the sentence instead.
 - At most one question per turn. If several clarifications are needed, ask only the most blocking one.
 - Default to prose for explanations and status updates. Use bullets only for genuinely enumerable items (steps, file lists, option sets).
 
@@ -40,6 +40,7 @@ These hold in every project, code or not, unless its `CLAUDE.md` or memory says 
 ## Bash Safety
 - `$(...)` command substitution is fine: with `Bash(*)` allowed, no Bash command prompts, even in manual mode (checked 2026-11-13). To raise a real permission prompt on purpose, use a WebFetch to a domain the allowlist doesn't name.
 - Commit messages: plain `git commit -m "message"`, no HEREDOC pattern.
+- On macOS the Bash tool runs zsh: an unquoted `$list` is not split, so `for x in $list` runs once over the whole string, and a glob that matches nothing fails its command. Loop with `while IFS= read -r x`, or run the loop under `bash -c`.
 
 ## Session Start
 
