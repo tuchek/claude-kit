@@ -25,6 +25,7 @@ These hold in every project, code or not, unless its `CLAUDE.md` or memory says 
 - A repo whose `origin` is outside the user's own account (`gh api user --jq .login`) is someone else's, usually a client's. Commit locally and stop, in `/open-pr` too: a push, PR or merge request there needs the user's request in that task.
 - Uncommitted changes found at the start are the user's current work, never clutter to discard. Propose committing them first, as they are, before new work or a subagent touches that tree.
 - Never print a `settings.local.json`, an `.env` file or a shell profile: list the key names only.
+- A subagent starts in the shell's current folder: launch it from the main checkout, and give it absolute paths and the branch name.
 - Size the checks to the change: the ones the plan or the project names, repeated only after a fix. No extra sweeps, suites or confirming rounds of your own; name what stays unchecked in one line instead.
 - On a long job, say early what is in scope and what the checks will cost, keep short status lines coming, and show the first complete version before polishing it.
 - The user may not see tool output, an image you open or text between tool calls. What they must read or approve goes in the message that ends the turn, and "show me X, then do Y" stops after X.

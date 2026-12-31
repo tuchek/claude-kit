@@ -23,6 +23,19 @@
     "defaultMode": "auto"
   },
   "model": "opusplan",
+  "skillOverrides": {
+    "anthropic-skills:android-widget-builder": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:deep-research": "off",
+    "anthropic-skills:docx": "off",
+    "anthropic-skills:google-workspace": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:iphone-widget-builder": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:pptx": "off",
+    "anthropic-skills:skill-creator": "off",
+    "anthropic-skills:xlsx": "off"
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -80,19 +93,6 @@
       }
     }
   },
-  "skillOverrides": {
-    "anthropic-skills:android-widget-builder": "off",
-    "anthropic-skills:built-in-browser": "off",
-    "anthropic-skills:deep-research": "off",
-    "anthropic-skills:docx": "off",
-    "anthropic-skills:google-workspace": "off",
-    "anthropic-skills:import-memory": "off",
-    "anthropic-skills:iphone-widget-builder": "off",
-    "anthropic-skills:morning": "off",
-    "anthropic-skills:pptx": "off",
-    "anthropic-skills:skill-creator": "off",
-    "anthropic-skills:xlsx": "off"
-  },
   "feedbackDrafts": "off",
   "modelSettings": {
     "claude-fable-5-1": {
@@ -117,6 +117,7 @@
   "pluginConfigs": {},
   "skipWorkflowUsageWarning": true,
   "autoCompactEnabled": true,
+  "idleCompaction": false,
   "switchModelsOnFlag": false,
   "remoteControlAtStartup": false
 }
