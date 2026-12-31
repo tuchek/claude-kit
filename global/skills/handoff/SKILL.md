@@ -3,7 +3,6 @@ name: handoff
 description: Gets a long session ready to be compacted or cleared. Measures the context, says whether to /compact, /clear or carry on, and saves the state to disk, so that the user types one word and pastes nothing. Use when the user asks whether to compact, asks for a compaction prompt or a hand-off, or says how full the context is.
 argument-hint: "[what comes next]"
 user-invocable: true
-allowed-tools: Bash("${CLAUDE_SKILL_DIR}/state.sh" *)
 effort: high
 ---
 
