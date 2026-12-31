@@ -8,13 +8,13 @@ effort: high
 
 # Build an Approved Plan
 
-The argument is the plan's path. With none, take the plan approved in this conversation; in a new session, the newest file in `~/.claude/plans/` that names this repo, and say which one you took. A plan the user never approved goes back to `/implement`.
+The argument is the plan's path. With none, take the plan approved in this conversation; in a new session, the one whose `Branch:` line names the checked-out branch (``grep -lE '^Branch: `?<branch>`?( |$)' ~/.claude/plans/*.md`` finds it), otherwise the newest file in `~/.claude/plans/` that names this repo, and say which one you took. A plan the user never approved goes back to `/implement`.
 
 **When an implementer's report starts a new turn, call this skill again with the same argument before you act on the report.** The `effort` above lasts for one turn; without the call, the merge and the review run at the session's effort. A repeat call with the same argument adds no second copy of this text.
 
 ## Pick Up Where the Work Is
 
-Read the plan. Its `Branch:` line names the feature branch. Take the first row that fits:
+Read the plan. Its `Branch:` line names the feature branch, and its `## Status` section, when it has one, says what is done, who is running and what comes next; where git says otherwise, git is right. Take the first row that fits:
 
 | State | Do |
 |---|---|
@@ -27,6 +27,10 @@ Read the plan. Its `Branch:` line names the feature branch. Take the first row t
 | The scope is implemented | step 4 |
 
 Implementers live in the session that launched them. In a new session none is running: compare the branch's commits with the plan and launch a fresh `implementer` for what is missing.
+
+## Keep the Status on Disk
+
+The plan's `## Status` section, right under the `Branch:` line, is what a compaction, a `/clear` or a crash cannot take away. Rewrite it whenever the state changes (implementers launched, a report in, parts merged, the PR open), in the same message as the step's other calls. There is only ever one, and it says how things stand, not what happened: what is done, with commits, PRs and checks; who is running, with agent id, branch and worktree; deviations and questions still to weigh; what the user decided since the approval; what comes next; what took work to find and is neither in the plan nor in the code; and, under **After the merge**, the TODO lines and memory notes owed.
 
 ## Project Contract
 
@@ -45,6 +49,8 @@ The implementers launch first; the backend work (step 2) happens while they run.
    ```
 
    `.claude/worktrees/` is excluded through `.git/info/exclude`. A tree left by an abandoned run blocks the command: `git worktree remove` it first, and ask the user when it refuses (uncommitted work). Make the trees this way rather than with the Agent tool's `isolation: "worktree"`: that tree starts from the remote default branch, not from your feature branch and its skeleton, and `/post-merge` removes trees by these names and leaves the Agent tool's own alone. The trees and part branches live until the PR merges, and `/post-merge` removes them with their DerivedData. A new tree holds only tracked files: before launching, install what the build needs in it (`npm ci`) and copy the ignored local config it reads (`.env.local`, Android's `local.properties` unless `ANDROID_HOME` is set). Launch every part in one message so they run concurrently, each with the plan path, its worktree path as the repo, its branch, the feature branch as its base and its files or regions, with its own effort and model passed as in 2.
+
+Once they are launched, write the Status section and, in the same message, run `~/.claude/skills/handoff/state.sh "${CLAUDE_SESSION_ID}"`. When it shows more than about 300k tokens, end the turn by giving that size and advising the user to type `/compact` now, with nothing after it: the implementers keep running, their reports arrive in this session, and the merge, the review and the PR are still ahead.
 
 Answer an implementer's open questions with `SendMessage` to the same agent; stop and ask the user only when the decision is theirs.
 

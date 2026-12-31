@@ -58,7 +58,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'POST-COMPACTION REMINDER: the context was just compacted. If /open-pr was running, call it again and carry on. If an approved plan was being built, call /build with its path and carry on. Otherwise re-read memory/MEMORY.md, do NOT auto-resume, ask the user what to work on.'"
+            "command": "echo 'POST-COMPACTION REMINDER: the context was just compacted, so a /handoff is done and nothing it held back is held back any more. If /open-pr was running, call it again and carry on. If an approved plan was being built, call /build with its path and carry on: the Status section of the plan holds the state. If the summary holds a Hand-off, its Next line says what to do. If a plan was still being written in plan mode, read its file and carry on with it. Otherwise re-read memory/MEMORY.md, do NOT auto-resume, ask the user what to work on.'"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/compact-instructions.sh",
+            "timeout": 5
           }
         ]
       }

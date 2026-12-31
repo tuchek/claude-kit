@@ -16,6 +16,8 @@ This skill is user-level and runs in any project. Read from the project `CLAUDE.
 - **Integration branch**: "PRs target `<branch>`"; if absent, `development` when that branch exists, otherwise the remote default (`git symbolic-ref refs/remotes/origin/HEAD`).
 - **TODO**: the path and platform section named in the TODO line.
 
+The merged work's plan, the file in `~/.claude/plans/` whose `Branch:` line names the merged branch, may list what is owed under **After the merge** in its `## Status` section. Its TODO lines go into step 3 and its memory notes into step 4.
+
 ## 1. Sync
 
 ```bash

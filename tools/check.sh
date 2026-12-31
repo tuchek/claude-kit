@@ -28,6 +28,9 @@
 #      the unfilled template copied into a temp repo, passes on a minimal filled project,
 #      still passes when that project keeps its own release skill, and fails once it holds
 #      .claude/skills/implement/.
+#  13. Compaction: global/settings.json runs one PreCompact script of global/hooks, which exits 0
+#      and prints 1 to 9,999 characters (exit 2 would block every compaction), and the state
+#      script of /handoff reads the context size from a transcript and never fails.
 #
 # Needs jq and git, and rsync for check 10. Prints one line per failure and exits 1 when
 # anything failed.
@@ -237,7 +240,7 @@ done
 
 # --- 7. Scripts parse -------------------------------------------------------
 
-for f in template/scripts/*.sh global/hooks/*.sh tools/*.sh $(find stacks -name '*.sh'); do
+for f in template/scripts/*.sh global/hooks/*.sh tools/*.sh $(find stacks -name '*.sh') $(find global/skills -name '*.sh'); do
   [ -f "$f" ] || continue
   bash -n "$f" 2>/dev/null || fail "$f: bash -n reports a syntax error"
 done
@@ -410,6 +413,56 @@ if tools/check-project.sh "$pdir" >"$tmp/project.out" 2>&1; then
 elif ! $GREP -q '^FAIL: \.claude/skills/implement' "$tmp/project.out"; then
   fail "tools/check-project.sh rejects that project without naming .claude/skills/implement: $(tr '\n' ' ' <"$tmp/project.out")"
 fi
+
+# --- 13. Compaction ---------------------------------------------------------
+
+# Claude Code takes what the PreCompact hook prints as instructions for the summary, cuts it at
+# 10,000 characters, and reads exit 2 as "do not compact".
+cmd=$(jq -r '[.hooks.PreCompact[]?.hooks[]?.command] | if length == 1 then .[0] else "" end' global/settings.json 2>/dev/null)
+f=global/hooks/${cmd##*/}
+# shellcheck disable=SC2088
+if [ "$cmd" != "~/.claude/hooks/${cmd##*/}" ] || [ ! -x "$f" ]; then
+  fail "global/settings.json must run one PreCompact command, an executable script of global/hooks (found '$cmd')"
+else
+  out=$(echo '{"hook_event_name":"PreCompact","trigger":"manual"}' | "$f" 2>&1)
+  expect "$f" 0 "$?"
+  { [ "${#out}" -gt 0 ] && [ "${#out}" -lt 10000 ]; } || fail "$f prints ${#out} characters, and must print 1 to 9,999"
+fi
+
+# /handoff runs this script while it loads, where a failing command would stop the skill.
+state=global/skills/handoff/state.sh
+scfg=$tmp/statecfg
+log=$scfg/projects/demo/s1.jsonl
+mkdir -p "$scfg/projects/demo" "$scfg/plans"
+[ -x "$state" ] || fail "$state is missing or not executable"
+# Auto and plan mode pass over the settings' Bash(*), and /handoff then stops in plan mode.
+$GREP -qxF 'allowed-tools: Bash("${CLAUDE_SKILL_DIR}/state.sh" *)' global/skills/handoff/SKILL.md ||
+  fail "global/skills/handoff/SKILL.md does not allow its own state.sh in allowed-tools"
+# expect_state <case> <first line expected>
+expect_state() {
+  out=$(CLAUDE_CONFIG_DIR="$scfg" "$state" s1 2>&1)
+  expect "$state, $1" 0 "$?"
+  first=$(echo "$out" | head -n 1)
+  [ "$first" = "$2" ] || fail "$state, $1: prints '$first', expected '$2'"
+}
+expect_state "no transcript" "Context: unknown (/context shows it)"
+{
+  echo '{"type":"assistant","message":{"usage":{"input_tokens":5,"output_tokens":5}}}'
+  echo 'a line that does not parse'
+  echo '{"type":"assistant","message":{"usage":{"input_tokens":10,"cache_read_input_tokens":411000,"cache_creation_input_tokens":900,"output_tokens":90}}}'
+  echo '{"type":"assistant","isSidechain":true,"message":{"usage":{"input_tokens":7000}}}'
+  echo '{"type":"user","message":{"content":"next"}}'
+} >"$log"
+expect_state "the last answer" "Context: about 412k tokens"
+echo '{"type":"system","subtype":"compact_boundary"}' >>"$log"
+expect_state "after a compaction" "Context: just compacted, no answer since"
+# The plan of the checked-out branch, and not the one of a branch whose name only starts the same.
+new_project "$tmp/staterepo"
+git -C "$tmp/staterepo" checkout -q -b feature/demo
+echo 'Branch: feature/demo' >"$scfg/plans/right.md"
+echo 'Branch: feature/demo-two' >"$scfg/plans/wrong.md"
+out=$(kit=$PWD && cd "$tmp/staterepo" && CLAUDE_CONFIG_DIR="$scfg" "$kit/$state" s1 2>&1 | $GREP '^Plan of this branch: ')
+[ "$out" = "Plan of this branch: $scfg/plans/right.md" ] || fail "$state: names the plan of the checked-out branch as '$out'"
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails check(s) failed"

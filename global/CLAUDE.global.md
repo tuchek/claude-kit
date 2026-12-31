@@ -54,4 +54,5 @@ For code projects. A project `CLAUDE.md` with its own commit and push flow, such
 
 ## Context Hygiene
 - Suggest `/clear` at a task boundary once the context passes about 200k tokens: every request re-reads all of it.
+- In the middle of a task, `/handoff` says whether to compact or clear and saves the state first. Never write a compaction prompt for the user to paste: a hook gives `/compact` its instructions.
 - Before clearing, write key decisions and open items to memory or the plan file.
