@@ -435,6 +435,9 @@ scfg=$tmp/statecfg
 log=$scfg/projects/demo/s1.jsonl
 mkdir -p "$scfg/projects/demo" "$scfg/plans"
 [ -x "$state" ] || fail "$state is missing or not executable"
+# Auto and plan mode pass over the settings' Bash(*), and /handoff then stops in plan mode.
+$GREP -qxF 'allowed-tools: Bash("${CLAUDE_SKILL_DIR}/state.sh" *)' global/skills/handoff/SKILL.md ||
+  fail "global/skills/handoff/SKILL.md does not allow its own state.sh in allowed-tools"
 # expect_state <case> <first line expected>
 expect_state() {
   out=$(CLAUDE_CONFIG_DIR="$scfg" "$state" s1 2>&1)
@@ -453,6 +456,13 @@ expect_state "no transcript" "Context: unknown (/context shows it)"
 expect_state "the last answer" "Context: about 412k tokens"
 echo '{"type":"system","subtype":"compact_boundary"}' >>"$log"
 expect_state "after a compaction" "Context: just compacted, no answer since"
+# The plan of the checked-out branch, and not the one of a branch whose name only starts the same.
+new_project "$tmp/staterepo"
+git -C "$tmp/staterepo" checkout -q -b feature/demo
+echo 'Branch: feature/demo' >"$scfg/plans/right.md"
+echo 'Branch: feature/demo-two' >"$scfg/plans/wrong.md"
+out=$(kit=$PWD && cd "$tmp/staterepo" && CLAUDE_CONFIG_DIR="$scfg" "$kit/$state" s1 2>&1 | $GREP '^Plan of this branch: ')
+[ "$out" = "Plan of this branch: $scfg/plans/right.md" ] || fail "$state: names the plan of the checked-out branch as '$out'"
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails check(s) failed"
